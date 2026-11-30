@@ -1,0 +1,91 @@
+# 로컬 RAG 템플릿 안내서: CUBRID, Qdrant, Ollama
+
+> 🌐 [templates/rag/README.md](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/templates/rag/README.md)의 한국어 안내서입니다. 영어 원문이 표준이며, 명령과 템플릿 파일은 원문과 같습니다.
+
+이 템플릿은 외부 클라우드 AI API 없이 로컬에서만 실행하는 **시연용 RAG 예제**입니다. 가상의 공공 서비스 문서 3건을 사용하며 실제 기관 기록이나 개인정보는 포함하지 않습니다.
+
+## 구성 요소별 역할
+
+1. **CUBRID**: 원본 문서 텍스트, 분할된 청크(chunk) 텍스트, 출처 참조(`sample://`)의 정본을 저장합니다.
+2. **Qdrant**: 임베딩 벡터와 안정적인 CUBRID 식별자만 인덱싱해 유사도 검색을 수행합니다.
+3. **Ollama**: `ingest.py` 실행 시 청크 임베딩을 생성하고(`nomic-embed-text`), `POST /ask` 요청 시 CUBRID에서 조회한 원문 청크를 바탕으로 번호가 붙은 출처와 함께 답변을 생성합니다(`qwen2.5:0.5b`).
+
+컬렉션과 테이블은 `cookbook_rag_demo_*` 접두어를 사용하므로 기존 `templates/ai-agent/` 데이터와 충돌하지 않습니다.
+
+## 사전 요구 사항과 최초 다운로드
+
+- Python 3.11+ 및 Docker Compose(로컬 Ollama 모델을 실행할 메모리·디스크 여유 공간 필요)
+- Docker 이미지: CUBRID 11.4, Qdrant 1.15.5, Ollama 0.12.3
+- OpenAI API 키, 외부 클라우드 AI 서비스, LangChain 불필요
+- 최초 실행 시 컨테이너 이미지, Python 패키지, Ollama 모델 2개(`nomic-embed-text`, `qwen2.5:0.5b`)를 내려받기 위한 인터넷 연결이 한 번 필요합니다. 캐시된 이후에는 오프라인 실행이 가능합니다.
+
+## 실행 방법
+
+저장소 루트에서 시작합니다.
+
+```bash
+cd templates/rag
+docker compose up -d --wait
+docker compose exec ollama ollama pull nomic-embed-text
+docker compose exec ollama ollama pull qwen2.5:0.5b
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python ingest.py
+uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+`--wait`는 CUBRID 헬스 체크가 통과할 때까지 기다립니다. 첫 실행은 `testdb` 생성 때문에 몇 분 걸릴 수 있으며 이후에는 더 빠릅니다. Windows에서는 사용 중인 셸에 맞는 가상환경 활성화 명령을 사용하세요.
+
+## 질문 요청과 출처 포함 응답
+
+새 터미널에서 샘플 질문을 보냅니다.
+
+```bash
+curl -sS http://127.0.0.1:8000/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"How can an Example City resident request a document?"}'
+```
+
+API는 `answer`와 `sources`(문서 제목, 가상 `sample://` 참조, CUBRID 청크 ID, 인용 번호)를 반환합니다. 아래는 응답 구조를 보여 주는 **예시 형태**이며, 실제 로컬 Ollama 모델 실행 시 문장은 달라질 수 있습니다.
+
+```json
+{
+  "answer": "Example City residents can submit a document request through the public portal [1].",
+  "sources": [
+    {
+      "citation": 1,
+      "title": "...",
+      "source_uri": "sample://...",
+      "chunk_id": "..."
+    }
+  ]
+}
+```
+
+`GET /health`는 프로세스 상태만 보고하며 DB·Qdrant·Ollama 준비 상태는 확인하지 않습니다.
+
+## 중지 및 정리
+
+- `docker compose down`: 컨테이너만 중지하고 데이터베이스·벡터·모델 볼륨은 유지합니다.
+- `docker compose down -v`: **예제 데이터베이스, 벡터, 내려받은 모델 볼륨을 모두 삭제합니다.**
+
+## 오프라인 검증
+
+Docker, CUBRID, Ollama 없이 결정론적 단위 테스트를 실행할 수 있습니다(`templates/rag` 디렉터리 기준).
+
+```bash
+pip install pytest
+python -m pytest tests/test_offline.py -q
+```
+
+`ingest.py`를 다시 실행하면 동일한 안정 소스 ID의 행과 Qdrant 벡터만 교체됩니다. CUBRID 커밋과 Qdrant 업데이트는 **원자적이지 않으므로** 동기화 실패 시 조회를 멈추고 적재를 다시 실행하세요.
+
+## 보안 및 프로덕션 주의 사항
+
+Compose 포트는 `127.0.0.1`에만 바인딩되며, 비밀번호 없는 `dba` 계정은 **일회용 로컬 샘플 데이터 전용**입니다. 이 예제를 외부에 노출하거나 실제 데이터베이스·기관 데이터에 연결하지 마세요. 프로덕션 적용 전에는 최소 권한 계정 분리, 검색 전 문서 단위 인가, 데이터 분류·비식별화, 속도 제한, 타임아웃, 감사 로그가 필요합니다.
+
+## 관련 문서
+
+- [영문 로컬 RAG 템플릿 README](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/templates/rag/README.md)
+- [한국어 README](../README.ko.md)
