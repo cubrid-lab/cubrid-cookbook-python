@@ -2,13 +2,27 @@
 
 from __future__ import annotations
 
+import asyncio
+import functools
 import importlib.util
 import sys
 from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.asyncio
+# SQLAlchemy's asyncio module needs greenlet; skip with a reason where it is not installed.
+pytest.importorskip("greenlet", reason="SQLAlchemy asyncio requires greenlet")
+
+
+def _sync(test):
+    """Run an async test with ``asyncio.run`` so the offline suite needs no pytest plugin."""
+
+    @functools.wraps(test)
+    def wrapper(*args, **kwargs):
+        return asyncio.run(test(*args, **kwargs))
+
+    return wrapper
+
 
 RECIPE = Path(__file__).resolve().parents[1] / "fundamentals/async/02_async_sqlalchemy.py"
 
@@ -83,6 +97,7 @@ def recipe(monkeypatch):
     return module, engine
 
 
+@_sync
 async def test_success_creates_cruds_drops_and_disposes(recipe):
     module, engine = recipe
 
@@ -91,6 +106,7 @@ async def test_success_creates_cruds_drops_and_disposes(recipe):
     assert engine.events == ["create_all", "crud", "drop_all", "dispose"]
 
 
+@_sync
 async def test_existing_table_is_never_modified_or_dropped(recipe):
     module, engine = recipe
     engine.table_exists = True
@@ -101,6 +117,7 @@ async def test_existing_table_is_never_modified_or_dropped(recipe):
     assert engine.events == ["dispose"]
 
 
+@_sync
 async def test_failed_schema_creation_disposes_without_dropping(recipe):
     module, engine = recipe
     engine.fail_create = True
@@ -111,6 +128,7 @@ async def test_failed_schema_creation_disposes_without_dropping(recipe):
     assert engine.events == ["create_all", "dispose"]
 
 
+@_sync
 async def test_failed_demo_still_drops_and_disposes_and_keeps_the_original_error(
     recipe, monkeypatch
 ):
@@ -128,6 +146,7 @@ async def test_failed_demo_still_drops_and_disposes_and_keeps_the_original_error
     assert engine.events == ["create_all", "crud", "drop_all", "dispose"]
 
 
+@_sync
 async def test_failed_drop_does_not_hide_the_original_error(recipe, monkeypatch, capsys):
     module, engine = recipe
     engine.fail_drop = True
@@ -144,6 +163,7 @@ async def test_failed_drop_does_not_hide_the_original_error(recipe, monkeypatch,
     assert "could not drop cookbook_async_orm_demo" in capsys.readouterr().err
 
 
+@_sync
 async def test_failed_drop_after_a_successful_demo_is_reported(recipe):
     module, engine = recipe
     engine.fail_drop = True
@@ -154,6 +174,7 @@ async def test_failed_drop_after_a_successful_demo_is_reported(recipe):
     assert engine.events == ["create_all", "crud", "drop_all", "dispose"]
 
 
+@_sync
 async def test_table_created_by_another_session_after_the_check_is_not_dropped(recipe):
     module, engine = recipe
     # The existence check saw no table, but the database refuses the creation because
@@ -186,6 +207,7 @@ def test_demo_table_creation_does_not_skip_an_existing_table(recipe):
     assert calls == [(sync_conn, {"checkfirst": False})]
 
 
+@_sync
 async def test_failed_dispose_does_not_hide_the_original_error(recipe, monkeypatch, capsys):
     module, engine = recipe
     engine.fail_dispose = True
@@ -202,6 +224,7 @@ async def test_failed_dispose_does_not_hide_the_original_error(recipe, monkeypat
     assert "could not dispose the engine" in capsys.readouterr().err
 
 
+@_sync
 async def test_failed_dispose_after_failed_setup_keeps_the_setup_error(recipe, capsys):
     module, engine = recipe
     engine.table_exists = True
@@ -214,6 +237,7 @@ async def test_failed_dispose_after_failed_setup_keeps_the_setup_error(recipe, c
     assert "could not dispose the engine" in capsys.readouterr().err
 
 
+@_sync
 async def test_a_standalone_dispose_failure_is_raised(recipe):
     module, engine = recipe
     engine.fail_dispose = True
