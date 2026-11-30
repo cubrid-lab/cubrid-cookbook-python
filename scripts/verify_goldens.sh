@@ -59,8 +59,15 @@ while IFS= read -r expected; do
 		SKIP=$((SKIP + 1))
 		continue
 	fi
+	# 06_export_csv.py refuses to replace an existing CSV (#619). Remove only a file this run
+	# created, so a repeated verify passes and a file that was already there is never deleted.
+	csv_artifact=
+	if [ "$base" = "06_export_csv" ] && [ ! -e cookbook_monthly_sales_summary.csv ]; then
+		csv_artifact=cookbook_monthly_sales_summary.csv
+	fi
 	$PYTHON scripts/run_example.py --timeout "$VERIFY_TIMEOUT" -- $PYTHON "$script" < /dev/null > "$raw" 2>&1
 	status=$?
+	if [ -n "$csv_artifact" ]; then rm -f "$csv_artifact"; fi
 	last=$(tail -n 1 "$raw")
 	if [ $status -eq 124 ] && [ "${last#run_example: timed out after }" != "$last" ]; then
 		echo "  ⏱ TIMEOUT $script (over ${VERIFY_TIMEOUT}s); last 20 lines:"
