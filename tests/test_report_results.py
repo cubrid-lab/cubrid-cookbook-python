@@ -11,6 +11,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import unittest.mock
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
@@ -418,6 +419,30 @@ class SuiteEntryTests(unittest.TestCase):
             self.assertEqual(entry["junit"], "real.xml")
             self.assertEqual(entry["status"], "PASS")
 
+
+
+    def test_reset_results_dir_missing_success_and_removal_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            missing = root / "test-results"
+            report_results.reset_results_dir(missing, root)
+            self.assertTrue(missing.is_dir())
+            self.assertEqual(list(missing.iterdir()), [])
+
+            stale = missing / "stale.xml"
+            stale.write_text("<testsuite/>", encoding="utf-8")
+            report_results.reset_results_dir(missing, root)
+            self.assertTrue(missing.is_dir())
+            self.assertFalse(stale.exists())
+
+            stale.write_text("<testsuite/>", encoding="utf-8")
+            with unittest.mock.patch.object(
+                report_results.shutil, "rmtree", side_effect=PermissionError("locked")
+            ):
+                with self.assertRaisesRegex(OSError, "failed to clear existing results directory"):
+                    report_results.reset_results_dir(missing, root)
+            self.assertTrue(stale.exists())
 
 if __name__ == "__main__":
     unittest.main()
