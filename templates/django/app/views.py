@@ -4,6 +4,7 @@ from typing import Any
 from django.http import HttpRequest, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from sqlalchemy import select, text
+from sqlalchemy.exc import SQLAlchemyError
 
 from .db import CookbookItem, create_tables, get_session
 
@@ -70,3 +71,46 @@ def items_view(request: HttpRequest) -> JsonResponse:
             session.close()
 
     return JsonResponse({"error": "method not allowed"}, status=405)
+
+
+def readonly_report_view(request: HttpRequest) -> JsonResponse:
+    """Read-only parameterized report against an existing CUBRID table/view.
+
+    Does not call ``create_tables()`` or route Django ORM models through CUBRID.
+    To adapt for another table or view, update the SQL table/column names below.
+    """
+    if (request.method or "") != "GET":
+        return JsonResponse({"error": "method not allowed"}, status=405)
+
+    active_param = request.GET.get("active")
+    is_active: int | None = None
+    if active_param is not None:
+        if active_param.lower() in ("1", "true"):
+            is_active = 1
+        elif active_param.lower() in ("0", "false"):
+            is_active = 0
+        else:
+            return JsonResponse({"error": "active must be 0, 1, true, or false"}, status=400)
+
+    session = get_session()
+    try:
+        if is_active is None:
+            stmt = text(
+                "SELECT id, title, is_active FROM cookbook_django_items ORDER BY id"
+            )
+            rows = session.execute(stmt).mappings().all()
+        else:
+            stmt = text(
+                "SELECT id, title, is_active FROM cookbook_django_items "
+                "WHERE is_active = :is_active ORDER BY id"
+            )
+            rows = session.execute(stmt, {"is_active": is_active}).mappings().all()
+        data = [
+            {"id": int(r["id"]), "title": str(r["title"]), "is_active": int(r["is_active"])}
+            for r in rows
+        ]
+        return JsonResponse({"items": data, "count": len(data)})
+    except SQLAlchemyError:
+        return JsonResponse({"error": "CUBRID report query failed"}, status=503)
+    finally:
+        session.close()

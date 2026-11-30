@@ -37,6 +37,16 @@ python3 manage.py runserver
 - `GET /health` checks CUBRID with `SELECT 1`
 - `GET /items` lists rows from `cookbook_django_items`
 - `POST /items` creates one row
+- `GET /reports/items` (optional `?active=1|0|true|false`) runs a parameterized read-only SQLAlchemy query against an existing table without creating tables or routing Django ORM models through CUBRID
+
+## Adding a read-only CUBRID report to an existing Django app
+
+`app/views.py::readonly_report_view` shows how to mount a read-only reporting endpoint inside an existing Django project without replacing Django's default database, ORM models, or migrations:
+
+1. Keep your existing Django `DATABASES` configuration untouched; open a dedicated SQLAlchemy session via `app/db.py::get_session()` using a read-only CUBRID account URL.
+2. Register the route in `app/urls.py` (`path("reports/items", readonly_report_view)`).
+3. Update the `SELECT` table and column names in `readonly_report_view` to match your pre-existing CUBRID table or view, keeping filter parameters bound via `:is_active`.
+4. Database connection or query failures return HTTP `503` with `{"error": "CUBRID report query failed"}`.
 
 Example create payload:
 
