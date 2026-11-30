@@ -32,7 +32,7 @@
 
 | 목표 | 바로 가기 | 소요 시간 |
 |------|-----------|-----------|
-| **CUBRID가 처음** | [`quickstart/first-cubrid/`](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/quickstart/first-cubrid) | Docker와 Python 설치 후 약 15분 |
+| **CUBRID가 처음** | [처음 만드는 CUBRID 데이터베이스 (Python)](ko/first-cubrid.md) | Docker와 Python 설치 후 약 15분 |
 | **5분 만에 시작** | [`quickstart/5min-fastapi/`](ko/quickstart-fastapi.md) | Docker 설치 후 약 5분 |
 | **SQLAlchemy로 시작** | [`quickstart/5min-sqlalchemy/`](ko/quickstart-sqlalchemy.md) | Docker와 Python 설치 후 약 5분 |
 | **Java에서 마이그레이션** | [`migration/java-to-python/`](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/migration/java-to-python) | 30분 |
