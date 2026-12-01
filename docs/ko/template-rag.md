@@ -56,14 +56,14 @@ API는 `answer`와 `sources`(문서 제목, 가상 `sample://` 참조, CUBRID �
     {
       "citation": 1,
       "title": "...",
-      "source_uri": "sample://...",
+      "source_ref": "sample://...",
       "chunk_id": "..."
     }
   ]
 }
 ```
 
-`GET /health`는 프로세스 상태만 보고하며 DB·Qdrant·Ollama 준비 상태는 확인하지 않습니다.
+`GET /health`는 프로세스 상태만 보고하며 DB·Qdrant·Ollama 준비 상태는 확인하지 않습니다. 응답의 인용 항목(`sources`)은 검색된 원문 청크를 가리키는 **출처 식별자**일 뿐, 모델이 생성한 답변의 사실 여부를 검증하지 않습니다.
 
 ## 중지 및 정리
 
@@ -72,7 +72,7 @@ API는 `answer`와 `sources`(문서 제목, 가상 `sample://` 참조, CUBRID �
 
 ## 오프라인 검증
 
-Docker, CUBRID, Ollama 없이 결정론적 단위 테스트를 실행할 수 있습니다(`templates/rag` 디렉터리 기준).
+일반 CI는 Ollama·Qdrant 같은 AI 서비스를 기동하지 않으며, Docker·CUBRID·Ollama 없이도 결정론적 단위 테스트를 실행할 수 있습니다(`templates/rag` 디렉터리 기준).
 
 ```bash
 pip install pytest
