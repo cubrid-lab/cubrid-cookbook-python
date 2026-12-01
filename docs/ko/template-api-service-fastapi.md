@@ -30,16 +30,21 @@ docker compose up --build
 
 ### 동작 확인 요청과 예상 응답
 
-새 터미널에서 헬스 체크와 항목 생성 요청을 실행합니다.
+새 터미널에서 헬스 체크, 카테고리 생성, 항목 생성 순서로 동작을 확인합니다(`ItemCreate`는 양수 `category_id`와 선택적 `val` 필드를 사용합니다). 아래 응답은 예시 형태입니다.
 
 ```bash
 curl -sS http://localhost:8000/health
-# {"status":"ok","database":"connected"}
+# 예시 응답: {"status":"ok","database":"connected"}
+
+curl -sS -X POST http://localhost:8000/categories \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"books","val":"cookbook"}'
+# 예시 응답: {"id":1,"name":"books","val":"cookbook"}
 
 curl -sS -X POST http://localhost:8000/items \
   -H 'Content-Type: application/json' \
-  -d '{"name":"cookbook-item","description":"first item"}'
-# {"id":1,"name":"cookbook-item","description":"first item",...}
+  -d '{"name":"cookbook-item","val":"first item","category_id":1}'
+# 예시 응답: {"id":1,"name":"cookbook-item","val":"first item","cnt":0,"file_data":null,"category_id":1,"category":{"id":1,"name":"books","val":"cookbook"}}
 ```
 
 ## 기본 포트 노출 범위와 데이터 초기화
