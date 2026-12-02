@@ -48,6 +48,7 @@ record() {
 	if [ -n "${VERIFY_RESULTS:-}" ]; then printf '%s\t%s\n' "$1" "$2" >> "$VERIFY_RESULTS"; fi
 }
 
+PWD_ROOT=$PWD
 PASS=0; MISMATCH=0; EXEC=0; TIMEOUT=0; NORMALIZE_ERRORS=0; READ=0; SKIP=0
 while IFS= read -r expected; do
 	dir=$(dirname "$(dirname "$expected")")
@@ -59,15 +60,20 @@ while IFS= read -r expected; do
 		SKIP=$((SKIP + 1))
 		continue
 	fi
-	# 06_export_csv.py refuses to replace an existing CSV (#619). Remove only a file this run
-	# created, so a repeated verify passes and a file that was already there is never deleted.
-	csv_artifact=
-	if [ "$base" = "06_export_csv" ] && [ ! -e cookbook_monthly_sales_summary.csv ]; then
-		csv_artifact=cookbook_monthly_sales_summary.csv
+	# 06_export_csv.py writes its CSV into the working directory and refuses to replace an
+	# existing one (#619). Run it in a directory this run created and removes, so the runner
+	# never creates, reuses or deletes a file in the checkout, whatever appears there meanwhile.
+	run_dir=
+	if [ "$base" = "06_export_csv" ]; then
+		run_dir=$(mktemp -d "${TMPDIR:-/tmp}/verify-run.XXXXXX") || exit 1
+		py=$PYTHON
+		case "$py" in /* | "") ;; */*) py="$PWD/$py" ;; esac
+		(cd "$run_dir" && $py "$PWD_ROOT/scripts/run_example.py" --timeout "$VERIFY_TIMEOUT" -- $py "$PWD_ROOT/$script") < /dev/null > "$raw" 2>&1
+	else
+		$PYTHON scripts/run_example.py --timeout "$VERIFY_TIMEOUT" -- $PYTHON "$script" < /dev/null > "$raw" 2>&1
 	fi
-	$PYTHON scripts/run_example.py --timeout "$VERIFY_TIMEOUT" -- $PYTHON "$script" < /dev/null > "$raw" 2>&1
 	status=$?
-	if [ -n "$csv_artifact" ]; then rm -f "$csv_artifact"; fi
+	if [ -n "$run_dir" ]; then rm -rf "$run_dir"; fi
 	last=$(tail -n 1 "$raw")
 	if [ $status -eq 124 ] && [ "${last#run_example: timed out after }" != "$last" ]; then
 		echo "  ⏱ TIMEOUT $script (over ${VERIFY_TIMEOUT}s); last 20 lines:"
