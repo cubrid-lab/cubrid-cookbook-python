@@ -6,7 +6,7 @@ from django.views.decorators.csrf import csrf_exempt
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from .db import CookbookItem, create_tables, get_session
+from .db import CookbookItem, create_tables, get_report_session, get_session
 
 _tables_initialized = False
 
@@ -92,12 +92,10 @@ def readonly_report_view(request: HttpRequest) -> JsonResponse:
         else:
             return JsonResponse({"error": "active must be 0, 1, true, or false"}, status=400)
 
-    session = get_session()
+    session = get_report_session()
     try:
         if is_active is None:
-            stmt = text(
-                "SELECT id, title, is_active FROM cookbook_django_items ORDER BY id"
-            )
+            stmt = text("SELECT id, title, is_active FROM cookbook_django_items ORDER BY id")
             rows = session.execute(stmt).mappings().all()
         else:
             stmt = text(

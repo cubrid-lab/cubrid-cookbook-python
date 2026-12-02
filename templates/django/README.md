@@ -43,7 +43,7 @@ python3 manage.py runserver
 
 `app/views.py::readonly_report_view` shows how to mount a read-only reporting endpoint inside an existing Django project without replacing Django's default database, ORM models, or migrations:
 
-1. Keep your existing Django `DATABASES` configuration untouched; open a dedicated SQLAlchemy session via `app/db.py::get_session()` using a read-only CUBRID account URL.
+1. Keep your existing Django `DATABASES` configuration and CRUD `DATABASE_URL` untouched; set `CUBRID_REPORT_DATABASE_URL` to a read-only CUBRID account URL and open a dedicated report session via `app/db.py::get_report_session()`.
 2. Register the route in `app/urls.py` (`path("reports/items", readonly_report_view)`).
 3. Update the `SELECT` table and column names in `readonly_report_view` to match your pre-existing CUBRID table or view, keeping filter parameters bound via `:is_active`.
 4. Database connection or query failures return HTTP `503` with `{"error": "CUBRID report query failed"}`.

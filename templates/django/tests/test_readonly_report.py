@@ -39,7 +39,7 @@ def test_readonly_report_filters_and_handles_db_error() -> None:
     SessionLocal = sessionmaker(bind=engine, future=True)
 
     client = Client()
-    with patch("app.views.get_session", side_effect=SessionLocal):
+    with patch("app.views.get_report_session", side_effect=SessionLocal):
         resp_all = client.get("/reports/items")
         assert resp_all.status_code == 200
         assert resp_all.json()["count"] == 2
@@ -61,7 +61,7 @@ def test_readonly_report_filters_and_handles_db_error() -> None:
         def close(self) -> None:
             pass
 
-    with patch("app.views.get_session", return_value=FailingSession()):
+    with patch("app.views.get_report_session", return_value=FailingSession()):
         resp_err = client.get("/reports/items")
         assert resp_err.status_code == 503
         assert resp_err.json() == {"error": "CUBRID report query failed"}

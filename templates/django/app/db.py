@@ -1,10 +1,17 @@
+import os
+
 from sqlalchemy import Integer, String, create_engine
 from sqlalchemy.orm import Mapped, Session, declarative_base, mapped_column, sessionmaker
 
 DATABASE_URL = "cubrid+pycubrid://dba@localhost:33000/testdb"
+REPORT_DATABASE_URL = os.environ.get("CUBRID_REPORT_DATABASE_URL") or DATABASE_URL
 
 engine = create_engine(DATABASE_URL, future=True)
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, future=True)
+report_engine = create_engine(REPORT_DATABASE_URL, future=True)
+ReportSessionLocal = sessionmaker(
+    bind=report_engine, autocommit=False, autoflush=False, future=True
+)
 Base = declarative_base()
 
 
@@ -22,3 +29,7 @@ def create_tables() -> None:
 
 def get_session() -> Session:
     return SessionLocal()
+
+
+def get_report_session() -> Session:
+    return ReportSessionLocal()
