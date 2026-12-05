@@ -104,8 +104,11 @@ def load(engine, cleaned: pd.DataFrame, summary: pd.DataFrame) -> None:
     summary_dtypes = {
         col: sa_types.NUMERIC(15, 4) for col in summary.select_dtypes(include=["float64"]).columns
     }
-    cleaned.to_sql(CLEAN_TABLE, engine, if_exists="replace", index=False, dtype=cleaned_dtypes)
-    summary.to_sql(SUMMARY_TABLE, engine, if_exists="replace", index=False, dtype=summary_dtypes)
+    # CUBRID DDL (DROP/CREATE from if_exists="replace") is transactional while autocommit
+    # is off, so sharing one transaction-bound connection keeps both tables consistent.
+    with engine.begin() as conn:
+        cleaned.to_sql(CLEAN_TABLE, conn, if_exists="replace", index=False, dtype=cleaned_dtypes)
+        summary.to_sql(SUMMARY_TABLE, conn, if_exists="replace", index=False, dtype=summary_dtypes)
     logging.info("Loaded cleaned table '%s' and summary table '%s'.", CLEAN_TABLE, SUMMARY_TABLE)
 
 
