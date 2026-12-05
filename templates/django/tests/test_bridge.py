@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import logging
 from types import ModuleType
+
+logger = logging.getLogger(__name__)
 
 
 def test_http_items_and_sqlalchemy_update_delete(
@@ -78,6 +81,7 @@ def test_readonly_report_route_with_read_only_account(
     if not report_url:
         with db.engine.begin() as conn:
             conn.execute(text(f"CREATE USER {ro_user}"))
+            created_ro_user = True
             conn.execute(text(f"GRANT SELECT ON cookbook_django_items TO {ro_user}"))
             try:
                 conn.execute(
@@ -86,9 +90,10 @@ def test_readonly_report_route_with_read_only_account(
                         "FOR dba.cookbook_django_items"
                     )
                 )
-            except Exception:
-                pass
-        created_ro_user = True
+            except Exception as exc:
+                if "already exist" not in str(exc).lower():
+                    raise
+                logger.warning("synonym for %s already exists: %s", ro_user, exc)
         report_url = make_url(os.environ["CUBRID_TEST_URL"]).set(username=ro_user, password="")
 
     ro_engine = create_engine(report_url, future=True)

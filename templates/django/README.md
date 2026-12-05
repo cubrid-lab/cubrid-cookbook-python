@@ -49,12 +49,25 @@ python3 manage.py runserver
 3. Update the `SELECT` table and column names in `readonly_report_view` to match your pre-existing CUBRID table or view, keeping filter parameters bound via `:is_active`.
 4. Database connection or query failures return HTTP `503` with `{"error": "CUBRID report query failed"}`.
 
-Read-only access is enforced by the privileges you grant, not by this code. As the table owner (for example `dba`), create the account and grant it `SELECT` on the owner-qualified table:
+Read-only access is enforced by the privileges you grant, not by this code. As the table owner (for example `DBA`), create the account, grant it `SELECT` on the owner-qualified table and create a synonym in its schema:
 
 ```sql
 CREATE USER report_ro;
 GRANT SELECT ON dba.cookbook_django_items TO report_ro;
+CREATE SYNONYM report_ro.cookbook_django_items FOR dba.cookbook_django_items;
 ```
+
+To give the account a password, add a `PASSWORD` clause and put the same password in the URL:
+
+```sql
+CREATE USER report_ro PASSWORD 'change-me';
+```
+
+```bash
+export CUBRID_REPORT_DATABASE_URL='cubrid+pycubrid://report_ro:change-me@localhost:33000/testdb'
+```
+
+A CUBRID user can always create objects in its own schema, so the account is limited by the grants you give it, not fully read-only: it can still create its own tables.
 
 A non-owner account must reach the table by its owner-qualified name (`dba.cookbook_django_items`) or through a synonym, such as `CREATE SYNONYM report_ro.cookbook_django_items FOR dba.cookbook_django_items;`. An unqualified name resolves to the connecting user's own schema and will not find the table. `tests/test_bridge.py` sets up the account this way (a `CREATE USER`, a `GRANT SELECT` and a synonym) when `CUBRID_REPORT_TEST_URL` is not set. The test asserts that the route works with that account and does not trigger the template's table initialization; it does not verify what other statements the account may run, so review the privileges of the account you use.
 
