@@ -198,7 +198,7 @@ def cleanup(conn, created):
                 failures.append(f"DROP {kind} {name}: {exc}")
         conn.commit()
     finally:
-        cursor.close()
+        _close_quietly(cursor, "Cursor", bool(failures) or sys.exc_info()[0] is not None)
     if failures:
         raise RuntimeError("Cleanup left demo objects behind: " + "; ".join(failures))
     print("\n✓ Cleaned up order tables and serial 'cookbook_order_seq'")

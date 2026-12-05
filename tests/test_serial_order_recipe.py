@@ -233,3 +233,13 @@ def test_close_failure_is_raised_when_nothing_else_failed(recipe):
     obj.close.side_effect = DatabaseError("close failed")
     with pytest.raises(DatabaseError, match="close failed"):
         module._close_quietly(obj, "Connection", False)
+
+
+def test_cursor_close_failure_does_not_hide_the_leftover_objects_report(recipe, capsys):
+    module, driver = recipe
+    conn = Connection()
+    conn.fail_on = {f"DROP SERIAL {SERIAL}": DatabaseError("permission denied")}
+    conn.close_error = DatabaseError("close failed")
+    with pytest.raises(RuntimeError, match="Cleanup left demo objects behind"):
+        run(module, driver, conn)
+    assert "Cursor close also failed: close failed" in capsys.readouterr().err
