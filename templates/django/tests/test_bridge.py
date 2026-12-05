@@ -79,6 +79,12 @@ def test_readonly_report_route_with_read_only_account(
     created_ro_user = False
     report_url = os.environ.get("CUBRID_REPORT_TEST_URL")
     if not report_url:
+        # Drop a user left behind by an interrupted earlier run so CREATE USER is idempotent.
+        try:
+            with db.engine.begin() as conn:
+                conn.execute(text(f"DROP USER {ro_user}"))
+        except Exception as exc:
+            logger.info("no leftover %s to drop: %s", ro_user, exc)
         with db.engine.begin() as conn:
             conn.execute(text(f"CREATE USER {ro_user}"))
             created_ro_user = True
@@ -130,5 +136,5 @@ def test_readonly_report_route_with_read_only_account(
                 ):
                     try:
                         conn.execute(text(stmt))
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        logger.warning("cleanup statement %r failed: %s", stmt, exc)

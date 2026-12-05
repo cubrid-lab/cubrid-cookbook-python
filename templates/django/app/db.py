@@ -11,7 +11,11 @@ REPORT_DATABASE_URL = os.environ.get("CUBRID_REPORT_DATABASE_URL") or DATABASE_U
 
 engine = create_engine(DATABASE_URL, future=True)
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, future=True)
-report_engine = create_engine(REPORT_DATABASE_URL, future=True)
+report_engine = (
+    engine
+    if REPORT_DATABASE_URL == DATABASE_URL
+    else create_engine(REPORT_DATABASE_URL, future=True)
+)
 ReportSessionLocal = sessionmaker(
     bind=report_engine, autocommit=False, autoflush=False, future=True
 )
