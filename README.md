@@ -15,6 +15,10 @@
 ![sqlalchemy-cubrid](https://img.shields.io/badge/sqlalchemy--cubrid-%E2%89%A51.0-blue)
 ![status](https://img.shields.io/badge/status-active%20development-yellow)
 
+[![2026 Open Source Developer Contest - Bronze Award](https://img.shields.io/badge/2026_Open_Source_Developer_Contest-Bronze_Award-93602F?style=flat)](https://www.oss.kr/pages/10/4716)
+
+Part of the CUBRID Lab Python ecosystem, recognized with the Bronze Award at Korea's 2026 Open Source Developer Contest.
+
 ---
 
 <a href="docs/demo-agent-state.gif"><img src="docs/demo-agent-state.png" alt="AI agent state management demo, last frame of the recording" width="100%"/></a>
