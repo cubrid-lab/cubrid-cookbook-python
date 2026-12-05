@@ -140,6 +140,33 @@ class DecideAndSummaryTests(unittest.TestCase):
 
 
 class ResetResultsDirTests(unittest.TestCase):
+    def test_creates_an_absent_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "test-results" / "test"
+            report_results.reset_results_dir(target, ROOT)
+            self.assertTrue(target.is_dir())
+            self.assertEqual(list(target.iterdir()), [])
+
+    def test_removal_failure_reports_path_and_cause(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "results"
+            target.mkdir()
+            stale = target / "stale.xml"
+            stale.write_text("old")
+            failure = PermissionError("stale artifact is locked")
+
+            def remove(path: Path, **kwargs: bool) -> None:
+                if not kwargs.get("ignore_errors"):
+                    raise failure
+
+            with mock.patch.object(report_results.shutil, "rmtree", side_effect=remove):
+                with self.assertRaisesRegex(OSError, "cannot clear results directory") as caught:
+                    report_results.reset_results_dir(target, ROOT)
+            self.assertIn(str(target.resolve()), str(caught.exception))
+            self.assertIn("stale artifact is locked", str(caught.exception))
+            self.assertIs(caught.exception.__cause__, failure)
+            self.assertEqual(stale.read_text(), "old")
+
     def test_refuses_dangerous_paths(self) -> None:
         for bad in ("", ".", "..", "/", str(ROOT), str(ROOT.parent), str(Path.home())):
             with self.subTest(path=bad), self.assertRaises(ValueError):
