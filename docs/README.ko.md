@@ -43,6 +43,23 @@
 | **CUBRIDdb 드라이버에서 pycubrid로 이전** | [`migration/cubriddb-to-pycubrid/`](ko/migration-cubriddb-to-pycubrid.md) | 20분 |
 | **프로덕션 API 구축** | [`templates/api-service-fastapi/`](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/api-service-fastapi) | 15분 |
 
+### 작업별 레시피 찾기
+
+별도로 적지 않은 경우 공용 CUBRID 실습 컨테이너를 `make docker-up`으로
+시작하세요. 명령은 저장소 루트 또는 표시된 디렉터리에서 실행하고, 전체 검증 범위는
+[지원 매트릭스](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/SUPPORT_MATRIX.md#recipe-coverage)를
+참고하세요.
+
+| 작업 | 실행 | 실행 후 확인 | 검증 |
+|------|------|--------------|------|
+| **재고 예약과 만료** — [Flask 재고 예약](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/flask/11-inventory-reservation) | `python templates/flask/11-inventory-reservation/run.py` 실행 후 `/items`, `/reservations`, `/sweeps/expire` 호출; 테스트: `CUBRID_TEST_URL=... python -m pytest templates/flask/11-inventory-reservation/tests -v` | 재고·예약 행, 낙관적 `version` 변경, 만료된 예약 해제 | Flask 레시피 pytest (CI: `main`·매일·변경된 PR은 11.4, 주간은 11.2 + 11.4) |
+| **여러 단계 API 워크플로** — [FastAPI 사가](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/api-service-fastapi/recipes/09-saga) | `cd templates/api-service-fastapi/recipes/09-saga && uvicorn main:app --reload` 실행 후 주문을 만들고 `POST /orders/{order_key}/execute`, `GET /orders/{order_key}/steps` 호출 | 주문 상태, 단계별 결과, 실패 후 보상·복구 | FastAPI 레시피 pytest (CI: `main`·매일·변경된 PR은 11.4, 주간은 11.2 + 11.4) |
+| **배치 처리와 보고서** — [Pandas 배치 ETL](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/batch-etl) | `python templates/batch-etl/00_seed_data.py` 실행 후 같은 디렉터리에서 `01_read_data.py`부터 `04_etl_pipeline.py`까지 실행 | 콘솔 요약과 `cookbook_sales_cleaned`, `cookbook_sales_summary` 테이블 | 골든 기반; CI에서 `make verify` (11.2 + 11.4) |
+| **백그라운드 작업** — [Celery 비동기 워커](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/async-worker) | Redis 없이 `python templates/async-worker/run_tasks.py --standalone`, 또는 Redis와 워커를 시작한 뒤 평소처럼 실행; 테스트: `CUBRID_TEST_URL=... python -m pytest templates/async-worker/tests -v` | `cookbook_jobs` 상태, JSON 결과, 보고서, 이메일 로그 | DB 작업: 라이브 pytest (CI: `main`·매일·변경된 PR은 11.4, 주간은 11.2 + 11.4); 브로커·워커는 수동 |
+| **문서 질의응답** — [로컬 RAG](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/rag) | [RAG README](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/rag)를 따라 자체 Compose 스택을 시작하고 Ollama 모델 두 개를 내려받은 뒤 `python templates/rag/ingest.py`를 실행하고 API를 시작해 `POST /ask` 호출 | CUBRID 텍스트와 Qdrant 벡터에서 확인한 답변과 번호 매긴 `sample://` 출처 | `make test`의 오프라인 pytest; 전체 CUBRID 11.4 + Qdrant + Ollama 스택은 CI가 아닌 수동 실행이며 11.2에서는 검증하지 않음 |
+| **Python으로 마이그레이션** — [Java → Python](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/migration/java-to-python) 또는 [CUBRIDdb → pycubrid](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/migration/cubriddb-to-pycubrid) | 해당 가이드의 번호 스크립트를 실행하세요. 예: `python migration/java-to-python/01_connection.py` | 나란히 놓인 Java/Python 코드와 일치하는 `expected/` 출력 | 골든 기반; CI에서 `make verify` (11.2 + 11.4) |
+| **대량 데이터 적재** — [벌크 인서트](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/performance/bulk-insert) | 실습 환경을 시작한 뒤 `python performance/bulk-insert/benchmark.py` 실행 | 전략별 처리량과 실제 저장 행 수; 벤치마크는 자신의 `cookbook_bulk_test` 테이블을 삭제 | `make verify`의 라이브 벤치마크 (CI: `main`·매일 11.4, 주간 11.2 + 11.4); `make test`의 오프라인 소유권 검사 |
+
 ---
 
 ## 구성
