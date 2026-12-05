@@ -14,6 +14,62 @@
 - 가상 환경을 활성화한 채 `cubrid-cookbook-python` 폴더에 있어야 합니다. 새 터미널을
   열었다면 `cd cubrid-cookbook-python`과 `source .venv/bin/activate`를 다시 실행하세요.
 
+## 선택 실습
+
+이 짧은 실습은 선택 사항입니다. [3단원](first-cubrid-save-a-row.md)에서 저장한 두 행이
+필요하므로, 테이블이 없다면 먼저 3단원을 실행하세요. 이 코드는 아무것도 커밋하지 않으므로
+아래 정리 단계에서 테이블을 그대로 지울 수 있습니다.
+
+가상 환경을 활성화한 채 `cubrid-cookbook-python` 폴더에서 실행하세요.
+
+```bash
+python - <<'PY'
+import pycubrid
+
+settings = {"host": "localhost", "port": 33000, "database": "testdb", "user": "dba", "password": ""}
+
+first = pycubrid.connect(**settings)
+try:
+    cursor = first.cursor()
+    cursor.execute(
+        "SELECT note FROM cookbook_first_cubrid_notes WHERE note = ?",
+        ("My first row",),
+    )
+    print("Parameterized read:", cursor.fetchall())
+    cursor.execute(
+        "INSERT INTO cookbook_first_cubrid_notes (note) VALUES (?)",
+        ("Practice row",),
+    )
+    first.rollback()
+finally:
+    first.close()
+
+second = pycubrid.connect(**settings)
+try:
+    cursor = second.cursor()
+    cursor.execute("SELECT COUNT(*) FROM cookbook_first_cubrid_notes")
+    print("Second connection sees rows:", cursor.fetchone()[0])
+finally:
+    second.close()
+PY
+```
+
+**확인.** 예상 출력:
+
+```text
+Parameterized read: [('My first row',)]
+Second connection sees rows: 2
+```
+
+`?` 자리 표시자 덕분에 `My first row`는 SQL이 아니라 값으로 처리됩니다. `rollback()`은
+커밋하지 않은 실습용 행을 버리고, 두 번째 연결은 커밋된 두 행만 남았음을 확인합니다.
+같은 단계를 단원으로 다시 보려면 [3단원](first-cubrid-save-a-row.md)과
+[4단원](first-cubrid-rollback.md)을 보세요.
+
+선택 피드백: 이 실습이나 단원이 불명확했다면
+[개선 아이디어 양식](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/new?template=improvement_idea.yml)을
+사용하세요. 설문, 텔레메트리, 스크린샷은 필요하지 않습니다.
+
 ## 튜토리얼 테이블 정리
 
 [`04_cleanup.py`](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/quickstart/first-cubrid/04_cleanup.py)는
