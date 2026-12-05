@@ -4,6 +4,9 @@ from sqlalchemy import Integer, String, create_engine
 from sqlalchemy.orm import Mapped, Session, declarative_base, mapped_column, sessionmaker
 
 DATABASE_URL = "cubrid+pycubrid://dba@localhost:33000/testdb"
+# If CUBRID_REPORT_DATABASE_URL is unset this falls back to DATABASE_URL (the dba
+# account), so the report session is only read-only when the variable names an
+# account granted just SELECT.
 REPORT_DATABASE_URL = os.environ.get("CUBRID_REPORT_DATABASE_URL") or DATABASE_URL
 
 engine = create_engine(DATABASE_URL, future=True)

@@ -17,7 +17,8 @@ templates/django/
 │   └── views.py
 ├── tests/
 │   ├── conftest.py
-│   └── test_bridge.py
+│   ├── test_bridge.py
+│   └── test_readonly_report.py
 ├── requirements.txt
 └── README.md
 ```
@@ -43,10 +44,19 @@ python3 manage.py runserver
 
 `app/views.py::readonly_report_view` shows how to mount a read-only reporting endpoint inside an existing Django project without replacing Django's default database, ORM models, or migrations:
 
-1. Keep your existing Django `DATABASES` configuration and CRUD `DATABASE_URL` untouched; set `CUBRID_REPORT_DATABASE_URL` to a read-only CUBRID account URL and open a dedicated report session via `app/db.py::get_report_session()`.
+1. Keep your existing Django `DATABASES` configuration and CRUD `DATABASE_URL` untouched; set `CUBRID_REPORT_DATABASE_URL` to the URL of a dedicated CUBRID account that has been granted only `SELECT`, and open a dedicated report session via `app/db.py::get_report_session()`. If `CUBRID_REPORT_DATABASE_URL` is unset, the report session **falls back to `DATABASE_URL`**, which is the `dba` account of the lab. The route then works, but it is not read-only at the database level; set the variable explicitly for any real use.
 2. Register the route in `app/urls.py` (`path("reports/items", readonly_report_view)`).
 3. Update the `SELECT` table and column names in `readonly_report_view` to match your pre-existing CUBRID table or view, keeping filter parameters bound via `:is_active`.
 4. Database connection or query failures return HTTP `503` with `{"error": "CUBRID report query failed"}`.
+
+Read-only access is enforced by the privileges you grant, not by this code. As the table owner (for example `dba`), create the account and grant it `SELECT` on the owner-qualified table:
+
+```sql
+CREATE USER report_ro;
+GRANT SELECT ON dba.cookbook_django_items TO report_ro;
+```
+
+A non-owner account must reach the table by its owner-qualified name (`dba.cookbook_django_items`) or through a synonym, such as `CREATE SYNONYM report_ro.cookbook_django_items FOR dba.cookbook_django_items;`. An unqualified name resolves to the connecting user's own schema and will not find the table. `tests/test_bridge.py` sets up the account this way (a `CREATE USER`, a `GRANT SELECT` and a synonym) when `CUBRID_REPORT_TEST_URL` is not set. The test asserts that the route works with that account and does not trigger the template's table initialization; it does not verify what other statements the account may run, so review the privileges of the account you use.
 
 Example create payload:
 

@@ -53,7 +53,7 @@ def test_readonly_report_route_with_read_only_account(
     django_bridge: tuple[ModuleType, ModuleType],
     monkeypatch,
 ) -> None:
-    """Exercise /reports/items against a preprovisioned CUBRID table using a read-only account."""
+    """Exercise /reports/items against a preprovisioned CUBRID table using an account granted only SELECT."""
     import os
 
     from django.test import Client
