@@ -2,5 +2,5 @@
 # and `make docs-check`, #353). Pinned so an upstream release cannot change the
 # blocking documentation check without a repository change; Dependabot updates
 # the pins (the pip ecosystem covers /.github).
-markdown-it-py==4.2.0
+markdown-it-py==4.3.0
 pytest==9.2.0
