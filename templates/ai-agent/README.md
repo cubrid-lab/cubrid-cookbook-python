@@ -54,7 +54,8 @@ its result through the current connection before returning `Connection OK`.
 This checks that the connection can execute and read a query; it does not check
 application tables or the health of the entire CUBRID service. A driver error
 returns `Connection failed: ...`, and an unknown tool returns `Unsupported tool: ...`;
-both are recorded with tool-call status `failed`. Probe cursors are closed even
+both are recorded with tool-call status `failed`. An empty or unexpected probe row
+(anything but `1`) is also reported as `Connection failed: ...` with status `failed`. Probe cursors are closed even
 when execution or fetching fails. Recording still uses the same connection, so
 if it cannot persist the failure, that database error propagates to the caller.
 

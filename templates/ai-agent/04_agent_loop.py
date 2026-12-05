@@ -87,8 +87,12 @@ class SimpleDataAgent:
                 # closing() also releases the cursor when execute or fetch fails.
                 with closing(self.conn.cursor()) as cur:
                     cur.execute("SELECT 1")
-                    cur.fetchone()
-                result = "Connection OK"
+                    row = cur.fetchone()
+                if not row or row[0] != 1:
+                    result = f"Connection failed: unexpected probe result {row!r}"
+                    status = "failed"
+                else:
+                    result = "Connection OK"
             except pycubrid.Error as e:
                 result = f"Connection failed: {e.msg}"
                 status = "failed"

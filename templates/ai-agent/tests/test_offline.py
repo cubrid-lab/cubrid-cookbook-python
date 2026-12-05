@@ -75,6 +75,23 @@ def test_agent_health_check_records_failed_probe(failure_at, monkeypatch):
         cursor.close.assert_called_once_with()
 
 
+@pytest.mark.parametrize("row", [None, (), (0,)])
+def test_agent_health_check_fails_on_unexpected_probe_row(row, monkeypatch):
+    module = load_recipe("04_agent_loop.py")
+    conn = MagicMock()
+    cursor = conn.cursor.return_value
+    cursor.fetchone.return_value = row
+    monkeypatch.setattr(module._agent_state, "create_session", lambda *args, **kwargs: 17)
+    record = MagicMock()
+    monkeypatch.setattr(module._agent_state, "record_tool_call", record)
+    agent = module.SimpleDataAgent(conn, "test-health")
+
+    assert agent.act("health_check", {}).startswith("Connection failed:")
+
+    assert record.call_args.kwargs["status"] == "failed"
+    cursor.close.assert_called_once_with()
+
+
 def test_agent_rejects_unsupported_tool_without_querying(monkeypatch):
     module = load_recipe("04_agent_loop.py")
     conn = MagicMock()
