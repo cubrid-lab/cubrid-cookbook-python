@@ -22,7 +22,7 @@ from test_workflow_timeouts import parse_jobs
 ROOT = Path(__file__).resolve().parents[1]
 CI = ROOT / ".github/workflows/ci.yml"
 
-UV_ACTION = "astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2"
+UV_ACTION = "astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d"
 UV_VERSION = '"0.12.17"'
 UV_JOBS = {"lint-python", "quickstart-tests", "docs-site", "docs-check", "pytest-suites"}
 PIP_INSTALL = re.compile(r"(?<!uv )\bpip3?\s+install\b")
@@ -47,7 +47,7 @@ class WorkflowInstallTest(unittest.TestCase):
             text = "\n".join(body)
             with self.subTest(job=name):
                 self.assertEqual(text.count("astral-sh/setup-uv@"), 1)
-                self.assertIn(f"uses: {UV_ACTION} # v10.3.3", text)
+                self.assertIn(f"uses: {UV_ACTION} # v10.4.0", text)
                 step = "\n".join(uv_step(body))
                 self.assertIn(f"version: {UV_VERSION}", step)
                 self.assertIn("enable-cache: true", step)
@@ -91,6 +91,31 @@ class WorkflowInstallTest(unittest.TestCase):
             if name not in UV_JOBS:
                 with self.subTest(job=name):
                     self.assertNotIn("astral-sh/setup-uv@", "\n".join(body))
+
+    def test_jobs_running_the_requirements_preflight_install_packaging(self) -> None:
+        # verify-goldens runs scripts/example_requirements.py --check, which parses
+        # environment markers with ``packaging``. make deps installs it with pytest;
+        # a job that skips make deps must install it itself.
+        preflight = re.compile(r"make verify-goldens\b|example_requirements\.py")
+        found = 0
+        for workflow in sorted((ROOT / ".github/workflows").glob("*.yml")):
+            for name, body in parse_jobs(workflow.read_text()).items():
+                code = [line.strip() for line in body if not line.strip().startswith("#")]
+                if not any(preflight.search(line) for line in code):
+                    continue
+                found += 1
+                with self.subTest(workflow=workflow.name, job=name):
+                    if any(re.search(r"\bmake deps\b", line) for line in code):
+                        continue
+                    self.assertTrue(
+                        any(
+                            re.search(r"\bpip3?\s+install\b", line)
+                            and re.search(r"\bpackaging\b", line)
+                            for line in code
+                        ),
+                        "job runs the requirements preflight without installing packaging",
+                    )
+        self.assertGreaterEqual(found, 2)
 
 
 if __name__ == "__main__":
