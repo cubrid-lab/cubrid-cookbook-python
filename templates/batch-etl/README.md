@@ -59,4 +59,4 @@ If your environment differs, update `DATABASE_URL` values consistently across al
 - `01_read_data.py`: prints SQL read examples and revenue-by-region summary.
 - `02_analysis.py`: prints dataset overview and analytics summaries.
 - `03_write_data.py`: writes demo outputs into `cookbook_sales_write_demo`.
-- `04_etl_pipeline.py`: creates cleaned/aggregated ETL output tables for downstream reporting.
+- `04_etl_pipeline.py`: creates cleaned/aggregated ETL output tables (`cookbook_sales_cleaned` and `cookbook_sales_summary`) for downstream reporting. Reruns replace both output tables atomically within a single database transaction (`engine.begin()`), so a failure during either write rolls back both tables and leaves the previous outputs intact.
