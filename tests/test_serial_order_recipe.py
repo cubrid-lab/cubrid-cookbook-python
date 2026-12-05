@@ -29,6 +29,8 @@ class Connection:
             self.objects[name] = [(7, "previous data")]
         self.calls = []
         self.fail_on = {}
+        self.close_error = None  # raised by close() once a statement has failed
+        self.failed = False
         self.commits = 0
         self._next = 1000
         self._rows = []
@@ -37,7 +39,9 @@ class Connection:
         return self
 
     def close(self):
-        pass  # cursor and connection share this fake; closing has no effect on state
+        # Cursor and connection share this fake; closing changes no state.
+        if self.close_error is not None and self.failed:
+            raise self.close_error
 
     def commit(self):
         self.commits += 1
@@ -47,6 +51,7 @@ class Connection:
         self.calls.append(sql)
         for prefix, error in self.fail_on.items():
             if sql.startswith(prefix):
+                self.failed = True
                 raise error
         words = sql.split()
         if sql.startswith("CREATE SERIAL") or sql.startswith("CREATE TABLE"):
@@ -197,3 +202,34 @@ def test_a_driver_failure_is_not_treated_as_a_missing_serial(recipe):
     conn.fail_on = {f"DROP SERIAL {SERIAL}": DatabaseError("transport failure")}
     with pytest.raises(RuntimeError, match="transport failure"):
         run(module, driver, conn)
+
+
+def test_connection_close_failure_does_not_mask_the_original_failure(recipe, capsys):
+    module, driver = recipe
+    conn = Connection()
+    conn.fail_on = {"INSERT INTO cookbook_serial_orders": ValueError("bad order")}
+    conn.close_error = DatabaseError("close failed")
+    with pytest.raises(ValueError, match="bad order"):
+        run(module, driver, conn)
+    err = capsys.readouterr().err
+    assert "Connection close also failed: close failed" in err
+    assert "Cursor close also failed: close failed" in err
+
+
+def test_cursor_close_failure_does_not_mask_the_original_setup_failure(recipe, capsys):
+    module, driver = recipe
+    conn = Connection()
+    conn.fail_on = {f"CREATE TABLE {ORDERS}": DatabaseError("disk full")}
+    conn.close_error = DatabaseError("close failed")
+    with pytest.raises(RuntimeError, match="cookbook_serial_orders") as error:
+        run(module, driver, conn)
+    assert str(error.value.__cause__) == "disk full"
+    assert "Cursor close also failed: close failed" in capsys.readouterr().err
+
+
+def test_close_failure_is_raised_when_nothing_else_failed(recipe):
+    module, _driver = recipe
+    obj = mock.Mock()
+    obj.close.side_effect = DatabaseError("close failed")
+    with pytest.raises(DatabaseError, match="close failed"):
+        module._close_quietly(obj, "Connection", False)

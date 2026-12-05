@@ -73,6 +73,20 @@ CREATE_STATEMENTS = (
 )
 
 
+def _close_quietly(obj, label, primary_active):
+    """Close ``obj``; keep an earlier error in flight instead of replacing it.
+
+    If ``close`` raises while ``primary_active`` is true, report it on stderr and
+    swallow it so the original exception reaches the caller. Otherwise re-raise.
+    """
+    try:
+        obj.close()
+    except Exception as exc:
+        if not primary_active:
+            raise
+        print(f"{label} close also failed: {exc}", file=sys.stderr)
+
+
 def setup_schema(conn, created):
     """Create the demo objects, recording each one in ``created`` once it exists.
 
@@ -94,7 +108,7 @@ def setup_schema(conn, created):
             created.append((kind, name))
         conn.commit()
     finally:
-        cursor.close()
+        _close_quietly(cursor, "Cursor", sys.exc_info()[0] is not None)
     print("✓ Created serial 'cookbook_order_seq' and order tables")
 
 
@@ -213,7 +227,7 @@ def run_demo(conn, created):
         conn.commit()
         list_orders(cursor)
     finally:
-        cursor.close()
+        _close_quietly(cursor, "Cursor", sys.exc_info()[0] is not None)
 
 
 def main():
@@ -234,7 +248,7 @@ def main():
             # Keep the original failure; report the leftover objects beside it.
             print(f"Cleanup also failed: {exc}", file=sys.stderr)
         finally:
-            conn.close()
+            _close_quietly(conn, "Connection", failed or sys.exc_info()[0] is not None)
 
 
 if __name__ == "__main__":
