@@ -89,6 +89,7 @@ nav:
       - 사용 방법:
           - "경로 고르기와 체크아웃 검증 (시작하기)": ko/getting-started.md
           - "CUBRIDdb에서 pycubrid로 이전": ko/migration-cubriddb-to-pycubrid.md
+          - "로컬 RAG 템플릿 (CUBRID + Qdrant + Ollama)": ko/template-rag.md
   - Project:
       - Changelog: changelog.md
 
