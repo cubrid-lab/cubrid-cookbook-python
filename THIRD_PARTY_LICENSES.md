@@ -125,7 +125,7 @@ Third-party material actually stored in the repository:
   `--exclude-newer` timestamp, which left every other set unchanged
 - `DOCS` pin updates: each Dependabot bump of a pinned docs tool updates only that
   tool's row, after checking its PyPI license and dependency names are unchanged
-  (mkdocs-material 9.8.0 and pymdown-extensions 12.3, 2026-11-05); a full regeneration records them at the
+  (mkdocs-material 9.8.2, 2026-12-05; pymdown-extensions 12.3, 2026-11-05); a full regeneration records them at the
   pinned versions
 - Command (creates one fresh `uv` environment per requirement set and rewrites
   the generated section below):
@@ -268,7 +268,7 @@ added or removed, or when its declared packages change.
 | mergedeep | 1.3.4 | MIT License | Permissive | https://github.com/clarketm/mergedeep | DOCS |
 | mkdocs | 1.6.1 | BSD-2-Clause | Permissive | https://github.com/mkdocs/mkdocs | DOCS |
 | mkdocs-get-deps | 0.2.2 | MIT | Permissive | https://github.com/mkdocs/get-deps | DOCS |
-| mkdocs-material | 9.8.0 | MIT | Permissive | https://github.com/squidfunk/mkdocs-material | DOCS |
+| mkdocs-material | 9.8.2 | MIT | Permissive | https://github.com/squidfunk/mkdocs-material | DOCS |
 | mkdocs-material-extensions | 1.3.1 | MIT | Permissive | https://github.com/facelessuser/mkdocs-material-extensions | DOCS |
 | more-itertools | 11.1.0 | MIT | Permissive | https://github.com/more-itertools/more-itertools | S11 |
 | narwhals | 2.26.0 | MIT | Permissive | https://github.com/narwhals-dev/narwhals | S20 |
