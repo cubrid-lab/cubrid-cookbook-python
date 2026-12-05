@@ -102,6 +102,7 @@ Tags `v0.1.0` and `v0.2.0` predate this file and have no sections.
 - Refactored to Python-only repository (removed planned Go and Node.js examples)
 
 ### Fixed
+- **The pool/retry teaching recipe releases failed resources (#585)** — failed health probes close their cursors and discard broken connections before replacement; nonretryable callbacks close their borrowed connections without masking the original exception. Retry counts, backoff and job-claim SQL are unchanged. Offline fake-driver tests cover cleanup failures and pool recovery.
 
 - **Cursor-memory scans report elapsed time and release resources (#587)** — `15_cursor_memory_bound.py` now returns monotonic query/fetch elapsed seconds instead of `0.0`. Tracing, cursor and connection cleanup run on success and failure, attempt every cleanup, and preserve the primary scan error if cleanup also fails. Offline regressions cover both fetch modes, row-count validation, setup/scan failures and cleanup failures; printed demonstration output is unchanged.
 - **`scripts/check_expected_coverage.py` handles roots outside the checkout (#583)**: a missing golden under a PATH root outside the repository raised `ValueError` from `relative_to()`. Such scripts are now reported by their absolute path; repo-relative paths and allowlist matching inside the checkout are unchanged.
@@ -152,6 +153,8 @@ Tags `v0.1.0` and `v0.2.0` predate this file and have no sections.
 - `fundamentals/sqlalchemy/07_collection_types.py` — SET/MULTISET/SEQUENCE collection columns now render correct single-quoted SQL literals (with quote escaping) instead of malformed inline SQL, and the example is verified against a golden `expected/07_collection_types.expected` output (Closes #56)
 
 ### Documentation
+
+- **Getting Started now starts with the clone and virtual environment steps (#516)** — `GETTING_STARTED.md` and its Korean page no longer claim that everything installs from PyPI with no git checkouts: the packages come from PyPI, and the examples and the lab come from a clone. A new "Before you start" section (`git clone`, `cd`, `python3 -m venv .venv`, activate) sits before step 0, and the site home page says the same. Documentation only.
 
 - **Getting Started and the dashboard demo warn about the shared port 33000 (#517)** — the dashboard command in `GETTING_STARTED.md`, its Korean page, the site home page and `templates/dashboard/README.md` now says the dashboard and the root lab both publish `127.0.0.1:33000` and cannot run at once, and to stop the lab first with `make docker-down` (data kept) and restart it with `make docker-up`. Documentation only.
 
