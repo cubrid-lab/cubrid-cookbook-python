@@ -9,7 +9,12 @@ Python 안에서 기존 공식 C 확장 `CUBRIDdb` 드라이버를 `pycubrid`로
 ## 사전 요구 사항
 
 - Python 3.11+ 및 실행 중인 CUBRID 인스턴스(기본: `localhost:33000`, `testdb`, `dba`)
-- 작업 디렉터리: `migration/java-to-python` (`pip install -r migration/java-to-python/requirements.txt`)
+- 작업 디렉터리: `migration/java-to-python`
+
+```bash
+cd migration/java-to-python
+pip install -r requirements.txt
+```
 
 ## 왜 마이그레이션할까요?
 
@@ -58,7 +63,7 @@ Reduction                —            75%         81%
 
 ## 마이그레이션 체크리스트
 
-- [ ] Python 의존성 설치: `pip install -r migration/java-to-python/requirements.txt`
+- [ ] Python 의존성 설치: `pip install -r requirements.txt`
 - [ ] JDBC 연결 문자열을 `pycubrid.connect()` 호출로 교체
 - [ ] `PreparedStatement`를 파라미터화된 `cursor.execute(sql, params)`로 교체
 - [ ] `ResultSet` 순회를 `fetchall()` / `fetchone()` / `fetchmany()`로 교체
