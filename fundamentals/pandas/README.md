@@ -36,7 +36,10 @@ pip install -r requirements.txt
   - Reads back and prints final table state.
 - `06_export_csv.py`
   - End-to-end query, summary build, and CSV export.
-  - Writes `cookbook_monthly_sales_summary.csv`.
+  - Writes `cookbook_monthly_sales_summary.csv` in the current directory.
+  - Never replaces an existing file: if the CSV is already there, the script prints a message,
+    leaves it untouched and exits with status 1 before it touches the database. Move or
+    rename the file, or run `python3 06_export_csv.py --overwrite` to replace it on purpose.
 
 ## Run
 
