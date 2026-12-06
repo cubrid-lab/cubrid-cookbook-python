@@ -121,7 +121,7 @@ jobs:
           # One resolve: the direct references replace the PyPI drivers, and a
           # recipe pin that main no longer satisfies fails here.
           python -m pip install --upgrade pip
-          python -m pip install "${reqs[@]}" \
+          python -m pip install "packaging>=22" "${reqs[@]}" \
             "pycubrid @ git+https://github.com/cubrid-lab/pycubrid.git@${PYCUBRID_SHA}" \
             "sqlalchemy-cubrid @ git+https://github.com/cubrid-lab/sqlalchemy-cubrid.git@${SQLALCHEMY_CUBRID_SHA}"
           python -m pip check
