@@ -34,8 +34,11 @@ Numbers and status per [SUPPORT_MATRIX.md](https://github.com/cubrid-lab/cubrid-
 ## Find a recipe by task
 
 Start the shared CUBRID lab container with `make docker-up` unless a row starts
-its own stack. Run commands from the repository root or the directory shown, and
-see the [support matrix](support-matrix.md#recipe-coverage) for the full
+its own stack. Each recipe ships a `requirements.txt`; install it before the run
+command (`python -m pip install -r <recipe>/requirements.txt`, and `-r
+requirements.txt` at the repository root for the bulk-insert benchmark), or the
+first import fails. Run commands from the repository root or the directory shown,
+and see the [support matrix](support-matrix.md#recipe-coverage) for the full
 validation scope.
 
 | Task | Run | Inspect afterward | Validation |
