@@ -140,6 +140,33 @@ class DecideAndSummaryTests(unittest.TestCase):
 
 
 class ResetResultsDirTests(unittest.TestCase):
+    def test_creates_an_absent_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "test-results" / "test"
+            report_results.reset_results_dir(target, ROOT)
+            self.assertTrue(target.is_dir())
+            self.assertEqual(list(target.iterdir()), [])
+
+    def test_removal_failure_reports_path_and_cause(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "results"
+            target.mkdir()
+            stale = target / "stale.xml"
+            stale.write_text("old")
+            failure = PermissionError("stale artifact is locked")
+
+            def remove(path: Path, **kwargs: bool) -> None:
+                if not kwargs.get("ignore_errors"):
+                    raise failure
+
+            with mock.patch.object(report_results.shutil, "rmtree", side_effect=remove):
+                with self.assertRaisesRegex(OSError, "cannot clear results directory") as caught:
+                    report_results.reset_results_dir(target, ROOT)
+            self.assertIn(str(target.resolve()), str(caught.exception))
+            self.assertIn("stale artifact is locked", str(caught.exception))
+            self.assertIs(caught.exception.__cause__, failure)
+            self.assertEqual(stale.read_text(), "old")
+
     def test_refuses_dangerous_paths(self) -> None:
         for bad in ("", ".", "..", "/", str(ROOT), str(ROOT.parent), str(Path.home())):
             with self.subTest(path=bad), self.assertRaises(ValueError):
@@ -198,6 +225,23 @@ class UnittestJunitTests(unittest.TestCase):
                         stderr.getvalue(),
                     )
                     self.assertFalse(out.exists())
+
+    def test_junit_preserves_failure_and_skip_counts_with_control_characters(self) -> None:
+        code, counts, xml = self.run_runner(
+            r"""
+            import unittest
+            class T(unittest.TestCase):
+                def test_bad(self): self.fail("café < & > " + chr(1))
+                @unittest.skip("理由 " + chr(11))
+                def test_skip(self): pass
+            """
+        )
+        self.assertEqual(code, 1)
+        self.assertIsNotNone(counts)
+        self.assertEqual(counts["failed"], 1)
+        self.assertEqual(counts["skipped"], 1)
+        self.assertIn("café &lt; &amp; &gt;", xml)
+        self.assertIn("理由", xml)
 
     def test_pass_fail_error_skip_are_counted(self) -> None:
         code, counts, _ = self.run_runner(
