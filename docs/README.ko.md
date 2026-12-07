@@ -36,7 +36,7 @@
 
 | 목표 | 바로 가기 | 소요 시간 |
 |------|-----------|-----------|
-| **CUBRID가 처음** | [`quickstart/first-cubrid/`](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/quickstart/first-cubrid) | Docker와 Python 설치 후 약 15분 |
+| **CUBRID가 처음** | [처음 만드는 CUBRID 데이터베이스 (Python)](ko/first-cubrid.md) | Docker와 Python 설치 후 약 15분 |
 | **5분 만에 시작** | [`quickstart/5min-fastapi/`](ko/quickstart-fastapi.md) | Docker 설치 후 약 5분 |
 | **SQLAlchemy로 시작** | [`quickstart/5min-sqlalchemy/`](ko/quickstart-sqlalchemy.md) | Docker와 Python 설치 후 약 5분 |
 | **Java에서 마이그레이션** | [`migration/java-to-python/`](ko/migration-java-to-python.md) | 30분 |
@@ -91,7 +91,7 @@ pycubrid 레시피 네 개로 보여 주며, 그대로 바꿔 끼우면 된다�
 | [`async-worker/`](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/async-worker) | Celery 백그라운드 작업 처리 |
 | [`batch-etl/`](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/batch-etl) | Pandas 데이터 파이프라인 |
 | [`ai-agent/`](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/ai-agent) | AI 에이전트 상태 저장소 + MCP 도구 체인 + RAG 메타데이터 (실제 DB로 검증하는 스크립트 5개) |
-| [`rag/`](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/rag) | CUBRID 원문 + Qdrant 벡터 검색 + Ollama 모델을 활용하는 로컬 RAG 예제 (오프라인 단위 테스트 및 수동 통합 실행) |
+| [`rag/`](ko/template-rag.md) | CUBRID 원문 + Qdrant 벡터 검색 + Ollama 모델을 활용하는 로컬 RAG 예제 (오프라인 단위 테스트 및 수동 통합 실행) |
 | [`dashboard/`](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/dashboard) | Streamlit 인터랙티브 대시보드 (`docker compose up` 원커맨드 데모) |
 
 <a href="https://github.com/cubrid-lab/cubrid-cookbook-python/raw/main/docs/demo-dashboard.gif"><img src="https://github.com/cubrid-lab/cubrid-cookbook-python/raw/main/docs/demo-dashboard.png" alt="docker compose up 후 CUBRID 데이터를 보여 주는 Streamlit 대시보드 템플릿, 녹화의 마지막 장면" width="100%"/></a>
