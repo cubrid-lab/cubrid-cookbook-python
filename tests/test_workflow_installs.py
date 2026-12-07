@@ -166,6 +166,31 @@ class WorkflowInstallTest(unittest.TestCase):
                 with self.subTest(job=name):
                     self.assertNotIn(UV_ACTION_PREFIX, "\n".join(body))
 
+    def test_jobs_running_the_requirements_preflight_install_packaging(self) -> None:
+        # verify-goldens runs scripts/example_requirements.py --check, which parses
+        # environment markers with ``packaging``. make deps installs it with pytest;
+        # a job that skips make deps must install it itself.
+        preflight = re.compile(r"make verify-goldens\b|example_requirements\.py")
+        found = 0
+        for workflow in sorted((ROOT / ".github/workflows").glob("*.yml")):
+            for name, body in parse_jobs(workflow.read_text()).items():
+                code = [line.strip() for line in body if not line.strip().startswith("#")]
+                if not any(preflight.search(line) for line in code):
+                    continue
+                found += 1
+                with self.subTest(workflow=workflow.name, job=name):
+                    if any(re.search(r"\bmake deps\b", line) for line in code):
+                        continue
+                    self.assertTrue(
+                        any(
+                            re.search(r"\bpip3?\s+install\b", line)
+                            and re.search(r"\bpackaging\b", line)
+                            for line in code
+                        ),
+                        "job runs the requirements preflight without installing packaging",
+                    )
+        self.assertGreaterEqual(found, 2)
+
 
 if __name__ == "__main__":
     unittest.main()
