@@ -88,7 +88,10 @@ nav:
           - "ORM 쓰기 (SQLAlchemy 빠른 시작)": ko/quickstart-sqlalchemy.md
       - 사용 방법:
           - "경로 고르기와 체크아웃 검증 (시작하기)": ko/getting-started.md
+          - "Java JDBC에서 Python으로 마이그레이션": ko/migration-java-to-python.md
           - "CUBRIDdb에서 pycubrid로 이전": ko/migration-cubriddb-to-pycubrid.md
+          - "로컬 RAG 템플릿 (CUBRID + Qdrant + Ollama)": ko/template-rag.md
+          - "FastAPI API 서비스 템플릿": ko/template-api-service-fastapi.md
   - Project:
       - Changelog: changelog.md
 
