@@ -49,6 +49,9 @@ SUITES: tuple[tuple[str, ...], ...] = (
     ("python", "-m", "pytest", "tests/test_pool_retry_recipe.py", "-q"),
     ("python", "-m", "pytest", "tests/test_cursor_memory_recipe.py", "-q"),
     ("python", "-m", "pytest", "tests/test_bulk_insert_benchmark.py", "-q"),
+    ("python", "-m", "pytest", "tests/test_serial_order_recipe.py", "-q"),
+    ("python", "-m", "pytest", "tests/test_merge_upsert.py", "-q"),
+    ("python", "-m", "pytest", "tests/test_enum_type_recipe.py", "-q"),
     (
         "python",
         "-m",
