@@ -46,9 +46,9 @@
 ### 작업별 레시피 찾기
 
 별도로 적지 않은 경우 공용 CUBRID 실습 컨테이너를 `make docker-up`으로
-시작하세요. 각 레시피에는 `requirements.txt`가 있으므로 실행 명령 전에 설치하세요
-(`python -m pip install -r <recipe>/requirements.txt`, 벌크 삽입 벤치마크는 저장소 루트에서
-`-r requirements.txt`). 설치하지 않으면 첫 import에서 실패합니다. 명령은 저장소 루트 또는
+시작하세요. 대부분의 레시피에는 `requirements.txt`가 있으므로 실행 명령 전에 설치하세요
+(`python -m pip install -r <recipe>/requirements.txt`). 설치하지 않으면 첫 import에서 실패합니다.
+성능 레시피와 `fundamentals/parameterized-queries`에는 이 파일이 없으니 각 README의 설치 단계를 따르세요. 명령은 저장소 루트 또는
 표시된 디렉터리에서 실행하고, 전체 검증 범위는
 [지원 매트릭스](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/SUPPORT_MATRIX.md#recipe-coverage)를
 참고하세요.

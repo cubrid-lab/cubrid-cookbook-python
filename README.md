@@ -43,10 +43,10 @@ shows `commit`, `rollback` and cleanup, before any framework.
 ### Find a recipe by task
 
 Start the shared CUBRID lab container with `make docker-up` unless a row starts
-its own stack. Each recipe ships a `requirements.txt`; install it before the run
-command (`python -m pip install -r <recipe>/requirements.txt`, and `-r
-requirements.txt` at the repository root for the bulk-insert benchmark), or the
-first import fails. Run commands from the repository root or the directory shown, and see
+its own stack. Most recipes ship a `requirements.txt`; install it before the run
+command (`python -m pip install -r <recipe>/requirements.txt`), or the first import
+fails. The performance recipes and `fundamentals/parameterized-queries` have none:
+follow the install step in their own README. Run commands from the repository root or the directory shown, and see
 [the support matrix](SUPPORT_MATRIX.md#recipe-coverage) for the full validation
 scope.
 
