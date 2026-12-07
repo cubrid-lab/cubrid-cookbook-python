@@ -52,7 +52,7 @@ constrains installation to its selected published driver version.
 | `06_lob.py` | Large objects | CLOB/BLOB, inserting `str`/`bytes`, reading LOB data back with `Lob` |
 | `07_merge_upsert.py` | Idempotent sync with MERGE | `MERGE INTO ... USING`, staging tables, deactivate missing rows |
 | `08_hierarchy_connect_by.py` | Tree traversal | `CONNECT BY PRIOR`, `START WITH`, `LEVEL`, org charts |
-| `09_serial_order_numbers.py` | Business IDs with SERIAL | `CREATE SERIAL`, `NEXT_VALUE`, sequential order numbers |
+| `09_serial_order_numbers.py` | Business IDs with SERIAL | `CREATE SERIAL`, `NEXT_VALUE`, sequential order numbers; refuses existing `cookbook_order_seq`, `cookbook_serial_orders` or `cookbook_order_lines` and drops only what it created |
 | `10_collection_columns.py` | Native collection columns | `SET`, `MULTISET`, `LIST`, typed `Set`/`Multiset`/`Sequence` binding, `decode_collections=True` |
 | `11_bulk_etl_pipeline.py` | Chunked ETL pipeline | staging table, `executemany()` chunks, validation, upsert apply |
 | `12_pool_retry_worker.py` | Connection pool & retry | minimal pool, exponential backoff, transient error recovery |
