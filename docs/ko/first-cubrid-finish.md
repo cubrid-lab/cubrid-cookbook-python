@@ -47,7 +47,11 @@ try:
         "INSERT INTO cookbook_first_cubrid_notes (note) VALUES (?)",
         ("Practice row",),
     )
+    cursor.execute("SELECT COUNT(*) FROM cookbook_first_cubrid_notes")
+    print("Before rollback, this connection sees rows:", cursor.fetchone()[0])
     first.rollback()
+    cursor.execute("SELECT COUNT(*) FROM cookbook_first_cubrid_notes")
+    print("After rollback, this connection sees rows:", cursor.fetchone()[0])
 finally:
     first.close()
 
@@ -65,11 +69,13 @@ PY
 
 ```text
 Parameterized read: [('My first row',)]
+Before rollback, this connection sees rows: 3
+After rollback, this connection sees rows: 2
 Second connection sees rows: 2
 ```
 
 `?` 자리 표시자 덕분에 `My first row`는 SQL이 아니라 값으로 처리됩니다. `rollback()`은
-커밋하지 않은 실습용 행을 버리고, 두 번째 연결은 커밋된 두 행만 남았음을 확인합니다.
+커밋하지 않은 실습용 행을 버려 같은 연결에서 행 수가 3에서 2로 줄고, 두 번째 연결은 커밋된 두 행만 남았음을 확인합니다.
 같은 단계를 단원으로 다시 보려면 [3단원](first-cubrid-save-a-row.md)과
 [4단원](first-cubrid-rollback.md)을 보세요.
 

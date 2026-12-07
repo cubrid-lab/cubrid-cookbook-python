@@ -47,7 +47,11 @@ try:
         "INSERT INTO cookbook_first_cubrid_notes (note) VALUES (?)",
         ("Practice row",),
     )
+    cursor.execute("SELECT COUNT(*) FROM cookbook_first_cubrid_notes")
+    print("Before rollback, this connection sees rows:", cursor.fetchone()[0])
     first.rollback()
+    cursor.execute("SELECT COUNT(*) FROM cookbook_first_cubrid_notes")
+    print("After rollback, this connection sees rows:", cursor.fetchone()[0])
 finally:
     first.close()
 
@@ -65,12 +69,14 @@ PY
 
 ```text
 Parameterized read: [('My first row',)]
+Before rollback, this connection sees rows: 3
+After rollback, this connection sees rows: 2
 Second connection sees rows: 2
 ```
 
 The `?` placeholder keeps `My first row` a value, not SQL. `rollback()` discards
-the uncommitted practice row, and the second connection proves only the two
-committed rows remain. For the same steps as full lessons, see
+the uncommitted practice row: the count drops from 3 to 2 on the same connection,
+and the second connection confirms only the two committed rows remain. For the same steps as full lessons, see
 [lesson 3](save-a-row.md) and [lesson 4](rollback.md).
 
 The practice checks the table's comment first, the same guard `03_rollback.py`
