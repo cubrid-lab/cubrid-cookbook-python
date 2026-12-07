@@ -165,6 +165,49 @@ class VerifyCommandTests(OrphanChecks):
         result = self.verify(env={**os.environ, "VERIFY_SCOPE": "yes"})
         self.assertIn("PARTIAL", result.stdout)
 
+    CSV_NAME = "cookbook_monthly_sales_summary.csv"
+
+    def csv_example(self, late_content: str | None = None) -> None:
+        """A 06_export_csv recipe that, like the real one, refuses to replace its CSV."""
+        late = ""
+        if late_content is not None:
+            target = self.root / self.CSV_NAME
+            late = f"Path({str(target)!r}).write_text({late_content!r}, encoding='utf-8')\n"
+        code = (
+            "import sys\n"
+            "from pathlib import Path\n" + late + f"out = Path({self.CSV_NAME!r})\n"
+            "if out.exists():\n"
+            "    print('exists'); sys.exit(1)\n"
+            "out.write_text('csv', encoding='utf-8')\n"
+            "print('row')"
+        )
+        self.example("fundamentals/pandas", "06_export_csv", code)
+
+    def test_csv_recipe_runs_in_a_run_owned_directory_and_repeats(self) -> None:
+        self.csv_example()
+        for _ in range(2):
+            result = self.verify("fundamentals")
+            self.assert_counts(result, passed=1)
+            self.assertFalse((self.root / self.CSV_NAME).exists())
+
+    def test_csv_recipe_never_touches_a_file_already_in_the_checkout(self) -> None:
+        self.csv_example()
+        existing = self.root / self.CSV_NAME
+        existing.write_text("learner data", encoding="utf-8")
+
+        result = self.verify("fundamentals")
+
+        self.assert_counts(result, passed=1)
+        self.assertEqual(existing.read_text(encoding="utf-8"), "learner data")
+
+    def test_csv_recipe_does_not_delete_a_file_that_appears_in_the_checkout_mid_run(self) -> None:
+        self.csv_example(late_content="late sentinel")
+
+        result = self.verify("fundamentals")
+
+        self.assert_counts(result, passed=1)
+        self.assertEqual((self.root / self.CSV_NAME).read_text(encoding="utf-8"), "late sentinel")
+
     def test_partial_line_follows_a_failed_scoped_run_too(self) -> None:
         self.example(code="print('different')")
         result = self.verify("recipes")
