@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import argparse
+from collections.abc import Sequence
 from pathlib import Path
 
 from sqlalchemy import create_engine, text
@@ -13,7 +15,32 @@ TABLE_NAME = "cookbook_monthly_sales"
 OUTPUT_FILE = Path("cookbook_monthly_sales_summary.csv")
 
 
-def main() -> int:
+def export_summary_csv(summary_df: pd.DataFrame, path: Path, *, overwrite: bool = False) -> None:
+    """Write the summary to ``path``; refuse to replace an existing file unless ``overwrite``.
+
+    Mode ``"x"`` creates the file exclusively, so a file that appears between the early
+    check in ``main()`` and this write is still never replaced.
+    """
+    with path.open("w" if overwrite else "x", encoding="utf-8", newline="") as handle:
+        summary_df.to_csv(handle, index=False)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help=f"replace {OUTPUT_FILE} if it already exists (default: leave it untouched and stop)",
+    )
+    args = parser.parse_args(argv)
+
+    if OUTPUT_FILE.exists() and not args.overwrite:
+        print(
+            f"{OUTPUT_FILE.resolve()} already exists and was left untouched. Move or rename it, "
+            "or run again with --overwrite to replace it."
+        )
+        return 1
+
     engine = create_engine(DATABASE_URL)
 
     try:
@@ -82,8 +109,14 @@ def main() -> int:
         summary_df["avg_revenue_dollars"] = summary_df["avg_revenue_cents"] / 100
 
         try:
-            summary_df.to_csv(OUTPUT_FILE, index=False)
-        except IOError as io_exc:
+            export_summary_csv(summary_df, OUTPUT_FILE, overwrite=args.overwrite)
+        except FileExistsError:
+            print(
+                f"{OUTPUT_FILE.resolve()} was created while the demo ran and was left untouched. "
+                "Move or rename it, or run again with --overwrite to replace it."
+            )
+            return 1
+        except OSError as io_exc:
             print(f"CSV export error: {io_exc}")
             return 1
 

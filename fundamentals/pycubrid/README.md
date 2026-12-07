@@ -52,11 +52,11 @@ constrains installation to its selected published driver version.
 | `06_lob.py` | Large objects | CLOB/BLOB, inserting `str`/`bytes`, reading LOB data back with `Lob` |
 | `07_merge_upsert.py` | Idempotent sync with MERGE | `MERGE INTO ... USING`, staging tables, deactivate missing rows |
 | `08_hierarchy_connect_by.py` | Tree traversal | `CONNECT BY PRIOR`, `START WITH`, `LEVEL`, org charts |
-| `09_serial_order_numbers.py` | Business IDs with SERIAL | `CREATE SERIAL`, `NEXT_VALUE`, sequential order numbers |
+| `09_serial_order_numbers.py` | Business IDs with SERIAL | `CREATE SERIAL`, `NEXT_VALUE`, sequential order numbers; refuses existing `cookbook_order_seq`, `cookbook_serial_orders` or `cookbook_order_lines` and drops only what it created |
 | `10_collection_columns.py` | Native collection columns | `SET`, `MULTISET`, `LIST`, typed `Set`/`Multiset`/`Sequence` binding, `decode_collections=True` |
 | `11_bulk_etl_pipeline.py` | Chunked ETL pipeline | staging table, `executemany()` chunks, validation, upsert apply |
 | `12_pool_retry_worker.py` | Connection pool & retry | minimal pool, exponential backoff, transient error recovery |
-| `13_atomic_counters.py` | Atomic counters | `ON DUPLICATE KEY UPDATE`, hot-path metrics, rankings |
+| `13_atomic_counters.py` | Atomic counters | `ON DUPLICATE KEY UPDATE` (atomic SQL-side increment; a bare SELECT-then-INSERT/UPDATE is not a concurrency-safe fallback), hot-path metrics, rankings |
 | `14_manual_cascade_delete.py` | App-managed cascades | child-first deletes, preview counts, CUBRID no-CASCADE workaround |
 | `15_cursor_memory_bound.py` | Bounded fetch with ``fetch_size`` | tracemalloc, fetch_size vs arraysize, peak-memory comparison |
 | `16_batch_error_handling.py` | All-or-nothing batch recovery | ``executemany_batch`` error paths, `rollback()` for all-or-nothing semantics |
@@ -66,6 +66,16 @@ constrains installation to its selected published driver version.
 | `20_timezone_datetime.py` | Timezone-aware datetimes | `DATETIMETZ`/`DATETIMELTZ`/`TIMESTAMPTZ` native reads, `SET TIME ZONE`, `TO_CHAR(... TZR)` |
 | `21_enum_type.py` | The ENUM column type | declaration-order sorting, `col + 0` ordinal, out-of-set rejection |
 | `22_date_formatting.py` | Date formatting & parsing | `TO_CHAR(date/number, fmt)`, `TO_DATE(str, fmt)`, fixed-width padding |
+
+The MERGE lesson (`07_merge_upsert.py`) needs a disposable database where
+`cookbook_merge_products` and `cookbook_product_stage` do not already exist.
+It refuses an existing name without replacing its table or rows. Cleanup only
+drops tables created by that invocation, including after partial setup or a
+failed MERGE. A cleanup failure does not hide the original error; after a
+successful lesson, a cleanup failure still makes the run fail. Use a fresh
+disposable database if either name is occupied; do not delete existing data
+to make room for the example. Both snapshot results and normal output stay
+the same.
 
 The memory probe in `15_cursor_memory_bound.py` returns peak traced Python
 memory and monotonic elapsed seconds for query execution and row fetching.
@@ -174,6 +184,12 @@ clob = cursor.fetchone()[0]
 text = Lob(conn, clob["lob_type"], clob["packed_lob_handle"]).read(clob["lob_length"])
 print(text.decode("utf-8"))
 ```
+
+An empty Python `bytes` value (`b""`) and SQL `NULL` are different things. In
+`06_lob.py`, the `empty.bin` row starts as `b""`, but the recipe sends it down
+an explicit `VALUES (?, NULL)` branch, so the column stores SQL `NULL`. On
+readback that row has no LOB dict to read, so the script prints `(NULL)`. The
+recipe does not store a zero-length BLOB.
 
 `conn.create_lob(lob_type)` takes only a type code (`CUBRIDDataType.CLOB` or
 `CUBRIDDataType.BLOB` from `pycubrid.constants`) and returns an empty server-side
