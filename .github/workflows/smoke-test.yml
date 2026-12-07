@@ -707,7 +707,8 @@ jobs:
         timeout-minutes: 20
         run: |
           set -euo pipefail
-          python -m pip install -r fundamentals/pycubrid/requirements.txt
+          # packaging: scripts/example_requirements.py --check (run by verify-goldens) parses markers with it.
+          python -m pip install "packaging>=22" -r fundamentals/pycubrid/requirements.txt
           for i in $(seq 1 60); do
             if docker exec cubrid bash -lc "csql -u dba testdb -c 'SELECT 1;'" >/dev/null 2>&1; then
               break

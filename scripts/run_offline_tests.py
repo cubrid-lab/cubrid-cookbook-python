@@ -46,7 +46,9 @@ SUITES: tuple[tuple[str, ...], ...] = (
     _unittest("test_mcp_smoke.py"),
     _unittest("test_check_expected_coverage.py"),
     _unittest("test_example_requirements.py"),
+    ("python", "-m", "pytest", "tests/test_pool_retry_recipe.py", "-q"),
     ("python", "-m", "pytest", "tests/test_cursor_memory_recipe.py", "-q"),
+    ("python", "-m", "pytest", "tests/test_enum_type_recipe.py", "-q"),
     (
         "python",
         "-m",
@@ -59,6 +61,7 @@ SUITES: tuple[tuple[str, ...], ...] = (
     ("python", "-m", "pytest", "templates/rag/tests/test_offline.py", "-q"),
     ("python", "-m", "pytest", "tests/test_agent_review_gate.py", "-q"),
     ("python", "-m", "pytest", "tests/test_agent_eval.py", "-q"),
+    ("python", "-m", "pytest", "tests/test_pagination_recipe.py", "-q"),
     _unittest("test_release*.py"),
     _unittest("test_make_commands.py"),
     _unittest("test_wait_for_cubrid.py"),
