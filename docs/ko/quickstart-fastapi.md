@@ -288,7 +288,7 @@ CI도 같은 명령을 실행합니다. `main` 푸시, 야간 실행과 릴리�
 ## 다음 단계
 
 - **프로덕션 형태의 API** (SQLAlchemy로 연결 재사용):
-  [FastAPI 서비스 템플릿](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/templates/api-service-fastapi/README.md).
+  [FastAPI 서비스 템플릿](template-api-service-fastapi.md).
 - **핵심 데이터베이스 패턴** (CRUD, 트랜잭션, 오류 처리):
   [기초 예제](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/fundamentals/README.md).
 - **웹 프레임워크 없이 SQLAlchemy**: [SQLAlchemy 빠른 시작](quickstart-sqlalchemy.md).

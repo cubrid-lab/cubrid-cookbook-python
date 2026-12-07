@@ -175,5 +175,9 @@ def reset_results_dir(results_dir: Path, root: Path) -> None:
         raise ValueError(f"refusing to reset {resolved}")
     if resolved == root.resolve() or root.resolve().is_relative_to(resolved):
         raise ValueError(f"refusing to reset {resolved}: it is or contains the repository")
-    shutil.rmtree(resolved, ignore_errors=True)
+    try:
+        shutil.rmtree(resolved)
+    except OSError as error:
+        if not isinstance(error, FileNotFoundError) or resolved.exists():
+            raise OSError(f"cannot clear results directory {resolved}: {error}") from error
     resolved.mkdir(parents=True)
