@@ -31,6 +31,13 @@ settings = {"host": "localhost", "port": 33000, "database": "testdb", "user": "d
 first = pycubrid.connect(**settings)
 try:
     cursor = first.cursor()
+    cursor.execute("SELECT comment FROM db_class WHERE class_name = ?", ("cookbook_first_cubrid_notes",))
+    row = cursor.fetchone()
+    if row is None or row[0] != "created by the cubrid-cookbook first-cubrid tutorial":
+        raise SystemExit(
+            "cookbook_first_cubrid_notes is missing or was not created by this tutorial: "
+            "run lesson 3 first. Nothing was changed."
+        )
     cursor.execute(
         "SELECT note FROM cookbook_first_cubrid_notes WHERE note = ?",
         ("My first row",),
@@ -65,6 +72,15 @@ Second connection sees rows: 2
 커밋하지 않은 실습용 행을 버리고, 두 번째 연결은 커밋된 두 행만 남았음을 확인합니다.
 같은 단계를 단원으로 다시 보려면 [3단원](first-cubrid-save-a-row.md)과
 [4단원](first-cubrid-rollback.md)을 보세요.
+
+실습은 먼저 테이블의 comment를 확인합니다. `03_rollback.py`와 `04_cleanup.py`가 쓰는 것과
+같은 보호 장치이므로, 단원이 도중에 멈춘 뒤에도 안전하게 실행할 수 있습니다. 같은 이름의
+테이블이 있지만 이 튜토리얼이 만든 것이 아니라면 아무것도 읽거나 쓰지 않고 다음 메시지를
+출력합니다.
+
+```text
+cookbook_first_cubrid_notes is missing or was not created by this tutorial: run lesson 3 first. Nothing was changed.
+```
 
 선택 피드백: 이 실습이나 단원이 불명확했다면
 [개선 아이디어 양식](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/new?template=improvement_idea.yml)을

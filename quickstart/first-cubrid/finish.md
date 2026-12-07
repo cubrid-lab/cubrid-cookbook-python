@@ -31,6 +31,13 @@ settings = {"host": "localhost", "port": 33000, "database": "testdb", "user": "d
 first = pycubrid.connect(**settings)
 try:
     cursor = first.cursor()
+    cursor.execute("SELECT comment FROM db_class WHERE class_name = ?", ("cookbook_first_cubrid_notes",))
+    row = cursor.fetchone()
+    if row is None or row[0] != "created by the cubrid-cookbook first-cubrid tutorial":
+        raise SystemExit(
+            "cookbook_first_cubrid_notes is missing or was not created by this tutorial: "
+            "run lesson 3 first. Nothing was changed."
+        )
     cursor.execute(
         "SELECT note FROM cookbook_first_cubrid_notes WHERE note = ?",
         ("My first row",),
@@ -65,6 +72,15 @@ The `?` placeholder keeps `My first row` a value, not SQL. `rollback()` discards
 the uncommitted practice row, and the second connection proves only the two
 committed rows remain. For the same steps as full lessons, see
 [lesson 3](save-a-row.md) and [lesson 4](rollback.md).
+
+The practice checks the table's comment first, the same guard `03_rollback.py`
+and `04_cleanup.py` use, so it is safe to run after an interrupted lesson. If a
+table with that name exists but this tutorial did not create it, nothing is read
+or written and you see:
+
+```text
+cookbook_first_cubrid_notes is missing or was not created by this tutorial: run lesson 3 first. Nothing was changed.
+```
 
 Optional feedback: if this practice or a lesson was unclear, use the
 [Improvement Idea form](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/new?template=improvement_idea.yml);
