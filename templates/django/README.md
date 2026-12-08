@@ -46,7 +46,7 @@ python3 manage.py runserver
 
 1. Keep your existing Django `DATABASES` configuration and CRUD `DATABASE_URL` untouched; set `CUBRID_REPORT_DATABASE_URL` to the URL of a dedicated CUBRID account that has been granted only `SELECT`, and open a dedicated report session via `app/db.py::get_report_session()`. If `CUBRID_REPORT_DATABASE_URL` is unset, the report session **falls back to `DATABASE_URL`**, which is the `dba` account of the lab. The route then works, but it is not read-only at the database level; set the variable explicitly for any real use.
 2. Register the route in `app/urls.py` (`path("reports/items", readonly_report_view)`).
-3. Update the `SELECT` table and column names in `readonly_report_view` to match your pre-existing CUBRID table or view, keeping filter parameters bound via `:is_active`.
+3. Update the `SELECT` table and column names in `readonly_report_view` to match your pre-existing CUBRID table or view, keeping filter parameters bound via `:is_active`. If your columns are named differently, alias them in both the unfiltered and the filtered `SELECT` as `id`, `title` and `is_active` (for example `SELECT product_id AS id, product_name AS title, enabled AS is_active ...`), because the response mapping in `views.py` reads those keys.
 4. Database connection or query failures return HTTP `503` with `{"error": "CUBRID report query failed"}`.
 
 Read-only access is enforced by the privileges you grant, not by this code. As the table owner (for example `DBA`), create the account, grant it `SELECT` on the owner-qualified table and create a synonym in its schema:

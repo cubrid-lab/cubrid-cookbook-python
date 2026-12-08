@@ -85,6 +85,7 @@ def test_readonly_report_route_with_read_only_account(
                 conn.execute(text(f"DROP USER {ro_user}"))
         except Exception as exc:
             logger.info("no leftover %s to drop: %s", ro_user, exc)
+        owner = make_url(os.environ["CUBRID_TEST_URL"]).username.lower()
         with db.engine.begin() as conn:
             conn.execute(text(f"CREATE USER {ro_user}"))
             created_ro_user = True
@@ -93,7 +94,7 @@ def test_readonly_report_route_with_read_only_account(
                 conn.execute(
                     text(
                         f"CREATE SYNONYM {ro_user}.cookbook_django_items "
-                        "FOR dba.cookbook_django_items"
+                        f"FOR {owner}.cookbook_django_items"
                     )
                 )
             except Exception as exc:
