@@ -21,7 +21,12 @@ def main() -> int:
     conn = pycubrid.connect(**SETTINGS)
     try:
         cursor = conn.cursor()
-        cursor.execute("SELECT comment FROM db_class WHERE class_name = ?", (TABLE,))
+        # On CUBRID 11.4 a DBA also sees other users' tables of the same name, but the
+        # unqualified table name in the SQL below means the current user's table.
+        cursor.execute(
+            "SELECT comment FROM db_class WHERE class_name = ? AND owner_name = CURRENT_USER",
+            (TABLE,),
+        )
         row = cursor.fetchone()
         if row is None:
             print(f"Nothing to clean up: {TABLE} does not exist.")
