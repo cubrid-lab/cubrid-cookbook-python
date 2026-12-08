@@ -92,7 +92,7 @@ Reduction                —            75%         81%
 | `DATE` | `java.sql.Date` | `datetime.date` |
 | `TIME` | `java.sql.Time` | `datetime.time` |
 | `TIMESTAMP` | `java.sql.Timestamp` | `datetime.datetime` |
-| `BLOB` / `CLOB` | `Blob` / `Clob` | 삽입은 `bytes` / `str`를 그대로 사용합니다. 일반 pycubrid 커서는 NULL이 아닌 값을 `bytes` / `str`가 아니라 LOB 핸들 `dict`(`lob_type`, `lob_length`, `packed_lob_handle` 등)로 가져옵니다. [`fundamentals/pycubrid/06_lob.py`](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/fundamentals/pycubrid/06_lob.py)처럼 `pycubrid.Lob`으로 읽으세요. NULL LOB은 `None`입니다 |
+| `BLOB` / `CLOB` | `Blob` / `Clob` | 삽입은 `bytes` / `str`를 그대로 사용합니다(pycubrid 1.7.0 이상을 사용하세요. 이전 버전은 CLOB 텍스트의 줄바꿈 앞에 불필요한 백슬래시를 넣을 수 있습니다). 일반 pycubrid 커서는 NULL이 아닌 값을 `bytes` / `str`가 아니라 LOB 핸들 `dict`(`lob_type`, `lob_length`, `packed_lob_handle` 등)로 가져옵니다. [`fundamentals/pycubrid/06_lob.py`](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/fundamentals/pycubrid/06_lob.py)처럼 `pycubrid.Lob`으로 읽으세요. NULL LOB은 `None`입니다 |
 | `NULL` | `null` + `wasNull()` | `None` |
 
 ## 관련 문서
