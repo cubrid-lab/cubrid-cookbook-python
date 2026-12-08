@@ -14,6 +14,84 @@ stop the lab without deleting more than you mean to. This is lesson 5 of
   active. In a new terminal, run `cd cubrid-cookbook-python` and
   `source .venv/bin/activate` again.
 
+## Optional practice
+
+This short practice is optional. It needs the two rows from [lesson 3](save-a-row.md);
+if the table is missing, run lesson 3 first. The code commits nothing, so the
+cleanup below still removes the table.
+
+Run this from `cubrid-cookbook-python` with the virtual environment active:
+
+```bash
+python - <<'PY'
+import pycubrid
+
+settings = {"host": "localhost", "port": 33000, "database": "testdb", "user": "dba", "password": ""}
+
+first = pycubrid.connect(**settings)
+try:
+    cursor = first.cursor()
+    cursor.execute("SELECT comment FROM db_class WHERE class_name = ?", ("cookbook_first_cubrid_notes",))
+    row = cursor.fetchone()
+    if row is None or row[0] != "created by the cubrid-cookbook first-cubrid tutorial":
+        raise SystemExit(
+            "cookbook_first_cubrid_notes is missing or was not created by this tutorial: "
+            "run lesson 3 first. Nothing was changed."
+        )
+    cursor.execute(
+        "SELECT note FROM cookbook_first_cubrid_notes WHERE note = ?",
+        ("My first row",),
+    )
+    print("Parameterized read:", cursor.fetchall())
+    cursor.execute(
+        "INSERT INTO cookbook_first_cubrid_notes (note) VALUES (?)",
+        ("Practice row",),
+    )
+    cursor.execute("SELECT COUNT(*) FROM cookbook_first_cubrid_notes")
+    print("Before rollback, this connection sees rows:", cursor.fetchone()[0])
+    first.rollback()
+    cursor.execute("SELECT COUNT(*) FROM cookbook_first_cubrid_notes")
+    print("After rollback, this connection sees rows:", cursor.fetchone()[0])
+finally:
+    first.close()
+
+second = pycubrid.connect(**settings)
+try:
+    cursor = second.cursor()
+    cursor.execute("SELECT COUNT(*) FROM cookbook_first_cubrid_notes")
+    print("Second connection sees rows:", cursor.fetchone()[0])
+finally:
+    second.close()
+PY
+```
+
+**Checkpoint.** Expected output:
+
+```text
+Parameterized read: [('My first row',)]
+Before rollback, this connection sees rows: 3
+After rollback, this connection sees rows: 2
+Second connection sees rows: 2
+```
+
+The `?` placeholder keeps `My first row` a value, not SQL. `rollback()` discards
+the uncommitted practice row: the count drops from 3 to 2 on the same connection,
+and the second connection confirms only the two committed rows remain. For the same steps as full lessons, see
+[lesson 3](save-a-row.md) and [lesson 4](rollback.md).
+
+The practice checks the table's comment first, the same guard `03_rollback.py`
+and `04_cleanup.py` use, so it is safe to run after an interrupted lesson. If a
+table with that name exists but this tutorial did not create it, nothing is read
+or written and you see:
+
+```text
+cookbook_first_cubrid_notes is missing or was not created by this tutorial: run lesson 3 first. Nothing was changed.
+```
+
+Optional feedback: if this practice or a lesson was unclear, use the
+[Improvement Idea form](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/new?template=improvement_idea.yml);
+no survey, telemetry or screenshot is required.
+
 ## Clean up the tutorial's table
 
 [`04_cleanup.py`](04_cleanup.py) drops `cookbook_first_cubrid_notes` only if

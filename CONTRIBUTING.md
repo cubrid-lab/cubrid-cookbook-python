@@ -98,6 +98,10 @@ overall status (`PASS`, `FAIL` or `INCOMPLETE`), per-suite and total counts and 
 suites not run after a failure; the last console line repeats the same status and
 counts. Coverage is not measured, so `summary.json` says `"coverage": {"measured": false}`
 and no `coverage.xml` is written. A failing suite still stops the run and exits 1.
+Before a run, its results directory is cleared. If an old artifact cannot be
+removed, the runner stops and reports the directory and removal error rather
+than reusing stale evidence. Check the reported file permissions or lock before
+trying again; a missing results directory is created normally.
 These checks require no database and do not prove live CUBRID compatibility;
 run the relevant example, a `make verify-*` lane or the full `make verify` against
 CUBRID for that evidence (see [Live verification](#live-verification)).
@@ -608,6 +612,16 @@ does `make deps`, if a `requirements.txt` path contains whitespace. Before runni
 anything, `make verify-goldens` checks that the
 selected examples' requirements are installed and stops once with "run
 `make deps` first" if not.
+
+The dependency preflight uses `packaging` (installed with pytest by `make deps`)
+to parse PEP 508 requirements and evaluate environment markers against the
+Python interpreter and platform running the check. Inapplicable requirements
+are skipped before looking up installed distributions. Applicable requirements
+remain presence-only checks: versions and extras are not resolved. Pip options
+and includes such as `-r` are ignored, not followed recursively; other unsupported
+lines fail with their file and line number. Listing requirement files still
+uses only the standard library, so initial `make deps` discovery works before
+the checking tools are installed.
 
 Each script runs through `scripts/run_example.py` with a `VERIFY_TIMEOUT`
 wall-clock limit (default 60 seconds; the slowest golden took about 7 seconds on
