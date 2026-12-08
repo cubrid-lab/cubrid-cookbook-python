@@ -93,6 +93,10 @@ Apply the same outcome rules to human-authored and AI-assisted PRs. Review the a
 
 This section standardizes review **outcomes**, not branch protection, required reviewer counts, contributor reservations, release cadence or project-specific safety gates.
 
+## Organization PR review standard
+
+This repository follows the CUBRID Lab [PR review standard](https://github.com/cubrid-lab/.github/blob/main/docs/PR_REVIEW_STANDARD.md): check the automated review results (CodeRabbit, Greptile, CodeQL) and reply to every review comment, including late ones, before merging; get an independent (agent or human) review for library code, public API, CI/publish workflows and release notes; the author does not approve their own PR. Stricter rules in this repository still apply.
+
 ## Review disposition and merge evidence
 
 - Record the final reviewed head, required GitHub CI/live results, checks
