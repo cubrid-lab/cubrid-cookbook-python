@@ -102,6 +102,9 @@ Tags `v0.1.0` and `v0.2.0` predate this file and have no sections.
 - Refactored to Python-only repository (removed planned Go and Node.js examples)
 
 ### Fixed
+
+- **The FastAPI saga recipe creates its tables at startup (#686 review follow-up)** — `templates/api-service-fastapi/recipes/09-saga/main.py` had an empty lifespan, so on a fresh lab the first `POST /inventory-items` failed on a missing table. The lifespan now imports the models and runs `Base.metadata.create_all`, like the other FastAPI recipes; existing tables and rows are kept. A new test drops the tables and checks that startup recreates them.
+- **The first-CUBRID tutorial only looks at the current user's table (#687 review follow-up)** — `02_save_and_verify.py`, `03_rollback.py`, `04_cleanup.py` and the lesson 5 practice (English and Korean) now filter `db_class` by `owner_name = CURRENT_USER`. On CUBRID 11.4 a DBA also sees other users' tables of the same name, so the guard could accept another schema's marked table and then read, write or drop the DBA's own unmarked one. Lesson 4 and the practice now print a separate message for a table the tutorial did not create, pointing to a separate, disposable database instead of "run lesson 3 first".
 - **The pool/retry teaching recipe releases failed resources (#585)** — failed health probes close their cursors and discard broken connections before replacement; nonretryable callbacks close their borrowed connections without masking the original exception. Retry counts, backoff and job-claim SQL are unchanged. Offline fake-driver tests cover cleanup failures and pool recovery.
 
 - **The pandas CSV export lesson never replaces an existing file (#619)** — `fundamentals/pandas/06_export_csv.py` now stops with a message and exit status 1, before it touches the database, when `cookbook_monthly_sales_summary.csv` already exists; `--overwrite` replaces it on purpose, and a file that appears during the run is still never replaced. A first run is unchanged. Offline tests cover the existing, new, late-appearing and `--overwrite` cases.
@@ -163,6 +166,9 @@ Tags `v0.1.0` and `v0.2.0` predate this file and have no sections.
 - `fundamentals/sqlalchemy/07_collection_types.py` — SET/MULTISET/SEQUENCE collection columns now render correct single-quoted SQL literals (with quote escaping) instead of malformed inline SQL, and the example is verified against a golden `expected/07_collection_types.expected` output (Closes #56)
 
 ### Documentation
+
+- **Recipe chooser and recipe READMEs state test and port prerequisites (#686 review follow-up)** — the "Find a recipe by task" table in `README.md`, `docs/index.md` and `docs/README.ko.md` now says the test commands need pytest and a separate, disposable `CUBRID_TEST_URL` database (the inventory suite drops its tables around every test; the worker suite needs a dedicated, empty database), and that the RAG stack needs the shared lab stopped first because both publish `127.0.0.1:33000`. The inventory, saga and RAG READMEs say the same.
+- **Java-to-Python type table describes LOB values correctly (#667 review follow-up)** — `migration/java-to-python/README.md` and `docs/ko/migration-java-to-python.md` said BLOB/CLOB map to `bytes`/`str`. A plain pycubrid cursor fetches a non-NULL LOB as a LOB handle `dict` (checked on CUBRID 11.2 and 11.4 with pycubrid 1.18.0); the row now says so and links `fundamentals/pycubrid/06_lob.py` for reading it.
 
 - **Getting Started now starts with the clone and virtual environment steps (#516)** — `GETTING_STARTED.md` and its Korean page no longer claim that everything installs from PyPI with no git checkouts: the packages come from PyPI, and the examples and the lab come from a clone. A new "Before you start" section (`git clone`, `cd`, `python3 -m venv .venv`, activate) sits before step 0, and the site home page says the same. Documentation only.
 

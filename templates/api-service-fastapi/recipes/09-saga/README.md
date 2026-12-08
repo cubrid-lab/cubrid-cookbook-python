@@ -29,6 +29,11 @@ Default database URL:
 
 `cubrid+pycubrid://dba@localhost:33000/testdb`
 
+On startup the app creates any missing saga table (`cookbook_saga_orders`,
+`cookbook_saga_inventory_items`, `cookbook_payment_accounts`,
+`cookbook_saga_steps`), so the first `POST /inventory-items` works on a fresh
+lab. Existing tables and their rows are left as they are.
+
 ## Endpoints
 
 - `POST /inventory-items`
@@ -115,8 +120,10 @@ python -m pytest tests/ -v
 ```
 
 Tests use an in-memory SQLite database by default. Set `CUBRID_TEST_URL` to run
-them against a live CUBRID instance:
+them against a live CUBRID instance. The suite drops and recreates the saga
+tables, so `CUBRID_TEST_URL` must name a separate, disposable database, never the
+shared lab database the app wrote to (here a throwaway container on port 33005):
 
 ```bash
-CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33000/testdb" python -m pytest tests/ -v
+CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33005/testdb" python -m pytest tests/ -v
 ```
