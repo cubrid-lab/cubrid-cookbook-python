@@ -6,7 +6,7 @@
 ([CUBRID/cubrid-python](https://github.com/CUBRID/cubrid-python))를 쓰는 Python 애플리케이션을
 순수 Python 드라이버 [`pycubrid`](https://github.com/cubrid-lab/pycubrid)로 옮기는 방법을
 다룹니다. Python 안에서 드라이버만 바꾸는 이전입니다. **Java/JDBC** 애플리케이션을 Python으로
-옮긴다면 [Java → Python 마이그레이션 가이드](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/migration/java-to-python)를 보세요.
+옮긴다면 [Java → Python 마이그레이션 가이드](migration-java-to-python.md)를 보세요.
 
 두 드라이버 모두 Python DB-API 2.0(PEP 249)을 구현하고 같은 CUBRID 브로커와 통신하므로
 데이터베이스, 스키마, 데이터와 대부분의 SQL 문은 그대로 둡니다. 그렇다고 서로 **바꿔 끼울 수
