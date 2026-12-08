@@ -63,6 +63,7 @@ SUITES: tuple[tuple[str, ...], ...] = (
     ),
     ("python", "-m", "pytest", "templates/ai-agent/tests/test_offline.py", "-q"),
     ("python", "-m", "pytest", "templates/rag/tests/test_offline.py", "-q"),
+    ("python", "-m", "pytest", "templates/django/tests/test_readonly_report.py", "-q"),
     ("python", "-m", "pytest", "tests/test_agent_review_gate.py", "-q"),
     ("python", "-m", "pytest", "tests/test_agent_eval.py", "-q"),
     ("python", "-m", "pytest", "tests/test_pagination_recipe.py", "-q"),
