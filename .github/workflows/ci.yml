@@ -94,7 +94,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
           version: "0.12.17"
@@ -122,7 +122,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
           version: "0.12.17"
@@ -131,7 +131,7 @@ jobs:
           cache-suffix: ${{ github.job }}
       - name: Install existing offline test dependencies
         run: |
-          uv pip install --system -r quickstart/5min-fastapi/requirements.txt pytest httpx sqlalchemy greenlet ruff==0.16.4
+          uv pip install --system -r quickstart/5min-fastapi/requirements.txt -r templates/django/requirements.txt pytest httpx sqlalchemy greenlet ruff==0.16.4
           uv pip freeze --system
       - name: Run the contributor checks without a database
         # make check is the non-test quality gate; make test runs the offline suites.
@@ -172,7 +172,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
           version: "0.12.17"
@@ -204,7 +204,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
           version: "0.12.17"
@@ -269,7 +269,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
           version: "0.12.17"
