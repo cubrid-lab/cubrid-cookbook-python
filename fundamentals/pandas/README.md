@@ -42,6 +42,9 @@ pip install -r requirements.txt
   - Never replaces an existing file: if the CSV is already there, the script prints a message,
     leaves it untouched and exits with status 1 before it touches the database. Move or
     rename the file, or run `python3 06_export_csv.py --overwrite` to replace it on purpose.
+  - Always drops its demo table and disposes the engine when it finishes. If that cleanup fails, the
+    message goes to stderr as `Cleanup error: ...`, an earlier export or database error is still the
+    one reported, and a run that would otherwise succeed exits with status 1.
 
 ## Run
 
