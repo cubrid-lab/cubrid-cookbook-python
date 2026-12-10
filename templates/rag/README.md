@@ -32,6 +32,14 @@ names, so they do not overwrite the existing `ai-agent` template's data.
 
 ## Run
 
+This stack publishes its CUBRID on `127.0.0.1:33000`, the same port as the
+repository root lab, so the two cannot run at once. If the root lab is running,
+stop it first from the repository root with `make docker-down` (the data is
+kept). Restart it later with the same command you started it with, including
+any `CUBRID_VERSION` (for example `CUBRID_VERSION=11.4 make docker-up`): plain
+`make docker-up` starts the default 11.2 image, which does not open an 11.4
+lab's data.
+
 From the repository root:
 
 ```bash

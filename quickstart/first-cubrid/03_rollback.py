@@ -26,10 +26,19 @@ def main() -> int:
     conn = pycubrid.connect(**SETTINGS)
     try:
         cursor = conn.cursor()
-        cursor.execute("SELECT comment FROM db_class WHERE class_name = ?", (TABLE,))
+        # On CUBRID 11.4 a DBA also sees other users' tables of the same name, but the
+        # unqualified table name in the SQL below means the current user's table.
+        cursor.execute(
+            "SELECT comment FROM db_class WHERE class_name = ? AND owner_name = CURRENT_USER",
+            (TABLE,),
+        )
         row = cursor.fetchone()
-        if row is None or row[0] != MARKER:
+        if row is None:
             print(f"The tutorial table {TABLE} is missing: run 02_save_and_verify.py first.")
+            return 1
+        if row[0] != MARKER:
+            print(f"A table named {TABLE} exists but was not created by this tutorial.")
+            print("Nothing was changed. Use a separate, disposable database for the tutorial.")
             return 1
 
         print(f"Rows before the change: {count(conn)}")

@@ -78,7 +78,7 @@ From the repository root, install the existing quickstart dependencies and the
 small offline test toolchain in a virtual environment:
 
 ```bash
-python3 -m pip install -r quickstart/5min-fastapi/requirements.txt pytest httpx sqlalchemy ruff==0.16.4
+python3 -m pip install -r quickstart/5min-fastapi/requirements.txt -r templates/django/requirements.txt pytest httpx sqlalchemy ruff==0.16.4
 make check test
 ```
 
@@ -1139,6 +1139,8 @@ Use the same decision labels for every PR, whether human-authored or AI-assisted
 - Code approval and GitHub Actions **run approval** are separate. `action_required`, pending, failed or stale required CI checks do not permit merge, even if a code review is approved. Confirm final-head CI, resolved blocking findings, applicable independent/security/integration requirements and the maintainer's merge decision before merging.
 
 See [AGENTS.md — PR review outcomes](AGENTS.md#pr-review-outcomes-common-decision-rules). Existing repository-specific branch, release, security and required-review safeguards continue to apply.
+
+This repository also follows the CUBRID Lab [PR review standard](https://github.com/cubrid-lab/.github/blob/main/docs/PR_REVIEW_STANDARD.md): check automated review results and reply to every review comment before merging, get an independent review for library code, public API, CI/publish workflows and release notes, and never approve your own PR. Where another rule in this guide asks for less, the standard applies.
 
 ## Pull Request Guidelines
 
