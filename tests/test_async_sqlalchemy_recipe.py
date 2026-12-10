@@ -10,8 +10,16 @@ from pathlib import Path
 
 import pytest
 
-# SQLAlchemy's asyncio module needs greenlet; skip with a reason where it is not installed.
-pytest.importorskip("greenlet", reason="SQLAlchemy asyncio requires greenlet")
+# SQLAlchemy's asyncio module needs greenlet. Fail with an actionable message instead of
+# skipping: a module that is skipped entirely makes pytest exit 5, which the offline runner
+# reports as a failure without saying why.
+try:
+    import greenlet  # noqa: F401
+except ImportError as exc:
+    raise ImportError(
+        "tests/test_async_sqlalchemy_recipe.py needs greenlet (SQLAlchemy asyncio). "
+        "Install it as CONTRIBUTING.md describes: pip install greenlet"
+    ) from exc
 
 
 def _sync(test):
