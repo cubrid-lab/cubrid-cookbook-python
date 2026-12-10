@@ -18,6 +18,7 @@ All recipes use:
 3. `03_kpis.py` - KPI cards with `st.metric` using `COUNT`, `SUM`, and `AVG`
 4. `04_charts.py` - Grouped bar and line charts using native Streamlit chart APIs
 5. `05_form_crud.py` - Insert/update/delete flows using `st.form`
+   The delete form warns that a product's sales rows are deleted with it and runs no DELETE until you tick the confirmation box. Use it only on an isolated demo database.
 
 ## One-command demo (Docker)
 

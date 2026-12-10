@@ -20,6 +20,7 @@
 3. `03_kpis.py` — `COUNT`, `SUM`, `AVG`로 `st.metric` KPI 카드
 4. `04_charts.py` — Streamlit 기본 차트 API로 그룹 막대·선 그래프
 5. `05_form_crud.py` — `st.form`으로 삽입·수정·삭제
+   삭제 폼은 제품의 판매 행도 함께 삭제된다고 경고하며, 확인 체크박스를 선택하기 전에는 DELETE를 실행하지 않습니다. 격리된 데모 데이터베이스에서만 사용하세요.
 
 ## 한 번에 데모 실행 (Docker)
 
