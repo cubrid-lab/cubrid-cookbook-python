@@ -7,6 +7,7 @@ import pycubrid
 def main() -> None:
     """Benchmark fetch optimization strategies against CUBRID."""
     conn = None
+    created_table = False
     try:
         conn = pycubrid.connect(
             host="localhost",
@@ -17,19 +18,27 @@ def main() -> None:
         )
         cursor = conn.cursor()
 
-        # Create test table with 10,000 rows
-        cursor.execute("DROP TABLE IF EXISTS cookbook_fetch_test")
-        cursor.execute(
-            """
-            CREATE TABLE cookbook_fetch_test (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                name VARCHAR(100),
-                val INT,
-                description VARCHAR(255),
-                is_active INT
+        # Create test table with 10,000 rows. CREATE without IF NOT EXISTS refuses a
+        # name collision without touching the existing table's rows.
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE cookbook_fetch_test (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(100),
+                    val INT,
+                    description VARCHAR(255),
+                    is_active INT
+                )
+                """
             )
-            """
-        )
+        except pycubrid.DatabaseError as exc:
+            raise RuntimeError(
+                "Cannot create cookbook_fetch_test; the benchmark will not replace an existing "
+                "table. Use a fresh disposable database and check the underlying database error."
+            ) from exc
+        # Set ownership before COMMIT so a commit failure still attempts cleanup.
+        created_table = True
         conn.commit()
 
         # Seed with 10,000 rows
@@ -91,12 +100,13 @@ def main() -> None:
 
     finally:
         if conn:
-            try:
-                cursor = conn.cursor()
-                cursor.execute("DROP TABLE IF EXISTS cookbook_fetch_test")
-                conn.commit()
-            except Exception:
-                pass
+            if created_table:
+                try:
+                    cursor = conn.cursor()
+                    cursor.execute("DROP TABLE IF EXISTS cookbook_fetch_test")
+                    conn.commit()
+                except Exception:
+                    pass
             conn.close()
 
 
