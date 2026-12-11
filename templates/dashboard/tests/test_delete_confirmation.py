@@ -69,21 +69,62 @@ def test_delete_without_confirmation_runs_no_delete(fresh_demo: str) -> None:
     assert _counts(fresh_demo) == (products_before, sales_before)
 
 
-def test_delete_after_confirmation_removes_the_product_and_its_sales(fresh_demo: str) -> None:
-    products_before, sales_before = _counts(fresh_demo)
+def _identities(url: str) -> tuple[set[int], set[tuple[int, int]]]:
+    """The product IDs and the (sale ID, product ID) pairs currently stored."""
+    engine = create_engine(url)
+    try:
+        with engine.connect() as connection:
+            products = {
+                int(row[0])
+                for row in connection.execute(text(f"SELECT product_id FROM {PRODUCTS}"))
+            }
+            sales = {
+                (int(row[0]), int(row[1]))
+                for row in connection.execute(text(f"SELECT sale_id, product_id FROM {SALES}"))
+            }
+    finally:
+        engine.dispose()
+    return products, sales
+
+
+def _confirm(at: AppTest) -> None:
+    next(box for box in at.checkbox if "permanently deleted" in box.label).check()
+
+
+def test_delete_after_confirmation_removes_exactly_that_product_and_its_sales(
+    fresh_demo: str,
+) -> None:
+    products_before, sales_before = _identities(fresh_demo)
     at = _run()
     target = int(next(box for box in at.selectbox if box.label == "Delete Product ID").value)
-    engine = create_engine(fresh_demo)
-    with engine.connect() as connection:
-        target_sales = connection.execute(
-            text(f"SELECT COUNT(*) FROM {SALES} WHERE product_id = :id"), {"id": target}
-        ).scalar_one()
-    engine.dispose()
 
-    next(box for box in at.checkbox if "permanently deleted" in box.label).check()
+    _confirm(at)
     _delete_form_buttons(at)[0].click().run(timeout=RUN_TIMEOUT)
 
     assert not at.exception
-    products_after, sales_after = _counts(fresh_demo)
-    assert products_after == products_before - 1
-    assert sales_after == sales_before - int(target_sales)
+    products_after, sales_after = _identities(fresh_demo)
+    assert products_before - products_after == {target}
+    assert products_after <= products_before
+    assert sales_before - sales_after == {pair for pair in sales_before if pair[1] == target}
+    assert sales_after <= sales_before
+
+
+def test_confirmation_does_not_carry_over_to_the_next_product(fresh_demo: str) -> None:
+    at = _run()
+    first = int(next(box for box in at.selectbox if box.label == "Delete Product ID").value)
+    _confirm(at)
+    _delete_form_buttons(at)[0].click().run(timeout=RUN_TIMEOUT)
+    assert not at.exception
+    products_between, sales_between = _identities(fresh_demo)
+    assert first not in products_between
+
+    # The next product is selected, and the box is unticked again.
+    second = int(next(box for box in at.selectbox if box.label == "Delete Product ID").value)
+    assert second != first and second in products_between
+    assert not next(box for box in at.checkbox if "permanently deleted" in box.label).value
+
+    _delete_form_buttons(at)[0].click().run(timeout=RUN_TIMEOUT)
+
+    assert not at.exception
+    assert any("Nothing was deleted" in error.value for error in at.error)
+    assert _identities(fresh_demo) == (products_between, sales_between)
