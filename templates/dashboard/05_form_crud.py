@@ -318,11 +318,26 @@ def main() -> None:
         st.markdown("**Delete Product**")
         product_ids = products_df["product_id"].astype(int).tolist()
         if product_ids:
+            st.warning(
+                f"Deleting a product also permanently deletes all of its rows in {SALES_TABLE}. "
+                "These demo rows cannot be restored except with Reset Demo Data. "
+                "Use this form only on an isolated demo database."
+            )
             delete_id = st.selectbox("Delete Product ID", product_ids)
+            # The checkbox key changes after every delete, so a confirmation never carries
+            # over to the next product: Streamlit gives a new key a fresh, unticked widget.
+            confirm_generation = st.session_state.setdefault("delete_confirm_generation", 0)
+            confirm_delete = st.checkbox(
+                "I understand that this product and its sales will be permanently deleted",
+                key=f"confirm_delete_{confirm_generation}",
+            )
             delete_submit = st.form_submit_button("Delete")
-            if delete_submit:
+            if delete_submit and not confirm_delete:
+                st.error("Nothing was deleted. Tick the confirmation box to delete this product.")
+            elif delete_submit:
                 delete_product(int(delete_id))
-                st.success("Deleted.")
+                st.session_state["delete_confirm_generation"] = confirm_generation + 1
+                st.success("Deleted the product and its sales.")
                 st.rerun()
         else:
             st.info("No products available to delete.")
