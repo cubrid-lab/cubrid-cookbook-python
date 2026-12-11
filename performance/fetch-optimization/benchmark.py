@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import time
 import pycubrid
 
@@ -7,6 +8,8 @@ import pycubrid
 def main() -> None:
     """Benchmark fetch optimization strategies against CUBRID."""
     conn = None
+    created_table = False
+    failed = False
     try:
         conn = pycubrid.connect(
             host="localhost",
@@ -17,19 +20,27 @@ def main() -> None:
         )
         cursor = conn.cursor()
 
-        # Create test table with 10,000 rows
-        cursor.execute("DROP TABLE IF EXISTS cookbook_fetch_test")
-        cursor.execute(
-            """
-            CREATE TABLE cookbook_fetch_test (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                name VARCHAR(100),
-                val INT,
-                description VARCHAR(255),
-                is_active INT
+        # Create test table with 10,000 rows. CREATE without IF NOT EXISTS refuses a
+        # name collision without touching the existing table's rows.
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE cookbook_fetch_test (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(100),
+                    val INT,
+                    description VARCHAR(255),
+                    is_active INT
+                )
+                """
             )
-            """
-        )
+        except pycubrid.DatabaseError as exc:
+            raise RuntimeError(
+                "Cannot create cookbook_fetch_test; the benchmark will not replace an existing "
+                "table. Use a fresh disposable database and check the underlying database error."
+            ) from exc
+        # Set ownership before COMMIT so a commit failure still attempts cleanup.
+        created_table = True
         conn.commit()
 
         # Seed with 10,000 rows
@@ -89,15 +100,33 @@ def main() -> None:
         print(f"fetchmany(500) loop:             {fetchmany_time:.3f}s  {fetchmany_rows} rows")
         print()
 
+    except BaseException:
+        failed = True
+        raise
+
     finally:
+        cleanup_errors = []
         if conn:
+            if created_table:
+                try:
+                    cursor = conn.cursor()
+                    cursor.execute("DROP TABLE IF EXISTS cookbook_fetch_test")
+                    conn.commit()
+                except Exception as exc:
+                    cleanup_errors.append(f"could not drop cookbook_fetch_test: {exc}")
             try:
-                cursor = conn.cursor()
-                cursor.execute("DROP TABLE IF EXISTS cookbook_fetch_test")
-                conn.commit()
-            except Exception:
-                pass
-            conn.close()
+                conn.close()
+            except Exception as exc:
+                cleanup_errors.append(f"could not close the connection: {exc}")
+        if failed:
+            # The benchmark's own error keeps propagating; cleanup problems are only reported.
+            for message in cleanup_errors:
+                print(f"Cleanup error: {message}", file=sys.stderr)
+        elif cleanup_errors:
+            raise RuntimeError(
+                "Cleanup failed after the benchmark finished (drop cookbook_fetch_test by hand "
+                "before running it again): " + "; ".join(cleanup_errors)
+            )
 
 
 if __name__ == "__main__":
