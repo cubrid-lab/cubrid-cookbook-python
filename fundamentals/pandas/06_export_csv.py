@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -25,24 +26,8 @@ def export_summary_csv(summary_df: pd.DataFrame, path: Path, *, overwrite: bool 
         summary_df.to_csv(handle, index=False)
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--overwrite",
-        action="store_true",
-        help=f"replace {OUTPUT_FILE} if it already exists (default: leave it untouched and stop)",
-    )
-    args = parser.parse_args(argv)
-
-    if OUTPUT_FILE.exists() and not args.overwrite:
-        print(
-            f"{OUTPUT_FILE.resolve()} already exists and was left untouched. Move or rename it, "
-            "or run again with --overwrite to replace it."
-        )
-        return 1
-
-    engine = create_engine(DATABASE_URL)
-
+def run_demo(engine, *, overwrite: bool) -> int:
+    """Create the demo table, build the summary and export it; return the exit status."""
     try:
         with engine.begin() as conn:
             # SECURITY: TABLE_NAME is a hardcoded constant. NEVER use f-string
@@ -109,7 +94,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         summary_df["avg_revenue_dollars"] = summary_df["avg_revenue_cents"] / 100
 
         try:
-            export_summary_csv(summary_df, OUTPUT_FILE, overwrite=args.overwrite)
+            export_summary_csv(summary_df, OUTPUT_FILE, overwrite=overwrite)
         except FileExistsError:
             print(
                 f"{OUTPUT_FILE.resolve()} was created while the demo ran and was left untouched. "
@@ -131,12 +116,57 @@ def main(argv: Sequence[str] | None = None) -> int:
     except SQLAlchemyError as exc:
         print(f"Database error: {exc}")
         return 1
-    finally:
+
+
+def clean_up(engine) -> list[str]:
+    """Drop the demo table and dispose the engine once; return any failures as messages.
+
+    Disposal is attempted even when the drop fails, and nothing is raised, so the
+    caller's own failure (or success) is not replaced by a cleanup error.
+    """
+    errors = []
+    try:
         with engine.begin() as conn:
             # SECURITY: TABLE_NAME is a hardcoded constant. NEVER use f-string
             # interpolation with text() for user-supplied values.
             _ = conn.execute(text(f"DROP TABLE IF EXISTS {TABLE_NAME}"))
+    except Exception as exc:  # report it, but still dispose the engine
+        errors.append(f"could not drop {TABLE_NAME}: {exc}")
+    try:
         engine.dispose()
+    except Exception as exc:
+        errors.append(f"could not dispose the engine: {exc}")
+    return errors
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help=f"replace {OUTPUT_FILE} if it already exists (default: leave it untouched and stop)",
+    )
+    args = parser.parse_args(argv)
+
+    if OUTPUT_FILE.exists() and not args.overwrite:
+        print(
+            f"{OUTPUT_FILE.resolve()} already exists and was left untouched. Move or rename it, "
+            "or run again with --overwrite to replace it."
+        )
+        return 1
+
+    engine = create_engine(DATABASE_URL)
+
+    try:
+        status = run_demo(engine, overwrite=args.overwrite)
+    finally:
+        # An exception already in flight still propagates; cleanup only reports its own failures.
+        cleanup_errors = clean_up(engine)
+        for message in cleanup_errors:
+            print(f"Cleanup error: {message}", file=sys.stderr)
+    if cleanup_errors and status == 0:
+        return 1
+    return status
 
 
 if __name__ == "__main__":
