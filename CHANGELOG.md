@@ -103,7 +103,7 @@ Tags `v0.1.0` and `v0.2.0` predate this file and have no sections.
 
 ### Fixed
 
-- Refuse an existing fetch-optimization benchmark table and clean up only a table created by the current run, preserving prior data on CREATE failure (#616).
+- Refuse an existing fetch-optimization benchmark table and clean up only a table created by the current run, preserving prior data on CREATE failure, and report a failed cleanup or connection close without replacing the benchmark's own error (#616).
 
 - **The FastAPI saga recipe creates its tables at startup (#686 review follow-up)** — `templates/api-service-fastapi/recipes/09-saga/main.py` had an empty lifespan, so on a fresh lab the first `POST /inventory-items` failed on a missing table. The lifespan now imports the models and runs `Base.metadata.create_all`, like the other FastAPI recipes; existing tables and rows are kept. A new test drops the tables and checks that startup recreates them.
 - **The first-CUBRID tutorial only looks at the current user's table (#687 review follow-up)** — `02_save_and_verify.py`, `03_rollback.py`, `04_cleanup.py` and the lesson 5 practice (English and Korean) now filter `db_class` by `owner_name = CURRENT_USER`. On CUBRID 11.4 a DBA also sees other users' tables of the same name, so the guard could accept another schema's marked table and then read, write or drop the DBA's own unmarked one. Lesson 4 and the practice now print a separate message for a table the tutorial did not create, pointing to a separate, disposable database instead of "run lesson 3 first".

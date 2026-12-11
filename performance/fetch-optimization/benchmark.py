@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import time
 import pycubrid
 
@@ -8,6 +9,7 @@ def main() -> None:
     """Benchmark fetch optimization strategies against CUBRID."""
     conn = None
     created_table = False
+    failed = False
     try:
         conn = pycubrid.connect(
             host="localhost",
@@ -98,16 +100,33 @@ def main() -> None:
         print(f"fetchmany(500) loop:             {fetchmany_time:.3f}s  {fetchmany_rows} rows")
         print()
 
+    except BaseException:
+        failed = True
+        raise
+
     finally:
+        cleanup_errors = []
         if conn:
             if created_table:
                 try:
                     cursor = conn.cursor()
                     cursor.execute("DROP TABLE IF EXISTS cookbook_fetch_test")
                     conn.commit()
-                except Exception:
-                    pass
-            conn.close()
+                except Exception as exc:
+                    cleanup_errors.append(f"could not drop cookbook_fetch_test: {exc}")
+            try:
+                conn.close()
+            except Exception as exc:
+                cleanup_errors.append(f"could not close the connection: {exc}")
+        if failed:
+            # The benchmark's own error keeps propagating; cleanup problems are only reported.
+            for message in cleanup_errors:
+                print(f"Cleanup error: {message}", file=sys.stderr)
+        elif cleanup_errors:
+            raise RuntimeError(
+                "Cleanup failed after the benchmark finished (drop cookbook_fetch_test by hand "
+                "before running it again): " + "; ".join(cleanup_errors)
+            )
 
 
 if __name__ == "__main__":

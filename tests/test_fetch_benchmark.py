@@ -34,6 +34,7 @@ class Connection:
         self.fail_commit = None
         self.fail_cursor = False
         self.fail_drop = False
+        self.fail_close = False
         self.error = DatabaseError("injected database failure")
         self._pending = []
 
@@ -82,6 +83,8 @@ class Connection:
 
     def close(self):
         self.closed += 1
+        if self.fail_close:
+            raise DatabaseError("close failed")
 
 
 @pytest.fixture
@@ -183,7 +186,7 @@ def test_failure_after_creation_cleans_up_only_the_owned_table(benchmark, failur
     assert conn.closed == 1
 
 
-def test_cleanup_failure_does_not_replace_the_original_error(benchmark):
+def test_cleanup_failure_does_not_replace_the_original_error(benchmark, capsys):
     module, driver = benchmark
     conn = Connection()
     conn.fail_prefix = "INSERT"
@@ -193,6 +196,70 @@ def test_cleanup_failure_does_not_replace_the_original_error(benchmark):
         module.main()
     assert error.value is conn.error
     assert len(drops(conn)) == 1
+    assert conn.closed == 1
+    assert (
+        "Cleanup error: could not drop cookbook_fetch_test: drop failed" in capsys.readouterr().err
+    )
+
+
+def test_close_failure_does_not_replace_the_workload_error(benchmark, capsys):
+    module, driver = benchmark
+    conn = Connection()
+    conn.fail_prefix = "SELECT"
+    conn.fail_close = True
+    driver.connect.return_value = conn
+    with pytest.raises(DatabaseError) as error:
+        module.main()
+    assert error.value is conn.error
+    assert conn.closed == 1
+    assert conn.tables == {"cookbook_unrelated": [(1, "keep me")]}
+    assert "Cleanup error: could not close the connection: close failed" in capsys.readouterr().err
+
+
+def test_workload_drop_and_close_failures_all_leave_the_original_error(benchmark, capsys):
+    module, driver = benchmark
+    conn = Connection()
+    conn.fail_prefix = "INSERT"
+    conn.fail_drop = True
+    conn.fail_close = True
+    driver.connect.return_value = conn
+    with pytest.raises(DatabaseError) as error:
+        module.main()
+    assert error.value is conn.error
+    err = capsys.readouterr().err
+    assert "could not drop" in err and "could not close" in err
+
+
+def test_drop_failure_after_a_successful_run_fails_the_run(benchmark):
+    module, driver = benchmark
+    conn = Connection()
+    conn.fail_drop = True
+    driver.connect.return_value = conn
+    with pytest.raises(RuntimeError, match="could not drop cookbook_fetch_test") as error:
+        module.main()
+    assert "by hand" in str(error.value)
+    assert TABLE in conn.tables  # left behind, and the message says so
+    assert conn.closed == 1
+
+
+def test_cleanup_commit_failure_after_a_successful_run_fails_the_run(benchmark):
+    module, driver = benchmark
+    conn = Connection()
+    conn.fail_commit = 13  # the commit that follows the final DROP
+    driver.connect.return_value = conn
+    with pytest.raises(RuntimeError, match="could not drop cookbook_fetch_test"):
+        module.main()
+    assert conn.closed == 1
+
+
+def test_close_failure_after_a_successful_run_fails_the_run(benchmark):
+    module, driver = benchmark
+    conn = Connection()
+    conn.fail_close = True
+    driver.connect.return_value = conn
+    with pytest.raises(RuntimeError, match="could not close the connection"):
+        module.main()
+    assert TABLE not in conn.tables  # the table was dropped before the close failed
     assert conn.closed == 1
 
 

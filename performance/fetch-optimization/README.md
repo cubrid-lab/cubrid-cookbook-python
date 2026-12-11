@@ -97,7 +97,7 @@ python performance/fetch-optimization/benchmark.py
 docker compose down                    # stop the database when finished
 ```
 
-The script creates and fills `cookbook_fetch_test` (10,000 rows), prints the time of each fetch strategy and the number of rows it fetched (10,000 each), and takes about 15 seconds. Use a disposable database: the script refuses to replace an existing `cookbook_fetch_test` table, so on a name collision use a fresh lab rather than removing data you need. It drops the table only after this run has created it, when it finishes and also when a later step fails; a failed CREATE does not trigger a DROP. `make verify-performance` runs it as a live test (see [Testing the benchmarks](../README.md#testing-the-benchmarks)).
+The script creates and fills `cookbook_fetch_test` (10,000 rows), prints the time of each fetch strategy and the number of rows it fetched (10,000 each), and takes about 15 seconds. Use a disposable database: the script refuses to replace an existing `cookbook_fetch_test` table, so on a name collision use a fresh lab rather than removing data you need. It drops the table only after this run has created it, when it finishes and also when a later step fails; a failed CREATE does not trigger a DROP. If the cleanup itself fails, the failure is printed to stderr after any benchmark error, which stays the reported error; after an otherwise successful run it makes the script fail and says to drop `cookbook_fetch_test` by hand. `make verify-performance` runs it as a live test (see [Testing the benchmarks](../README.md#testing-the-benchmarks)).
 
 ## Benchmark Reference
 
