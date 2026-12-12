@@ -82,6 +82,67 @@ class ParseJunitTests(unittest.TestCase):
         self.assertIsNone(report_results.parse_junit(self.dir / "absent.xml"))
         self.assertIsNone(self.parse("<testsuite"))
 
+    def parse_bytes(self, data: bytes) -> dict[str, int] | None:
+        path = self.dir / "j.xml"
+        path.write_bytes(data)
+        return report_results.parse_junit(path)
+
+    def test_declarations_nul_and_undecodable_reports_are_none_and_never_pass(self) -> None:
+        # Each report holds or injects a passing case; ElementTree accepts the
+        # declarations, so without the check they counted one passed test (#600).
+        case = '<testcase classname="a" name="ok"/>'
+        reports = {
+            "internal entity": f"<!DOCTYPE t [<!ENTITY ok '{case}'>]>{junit('&ok;')}".encode(),
+            "internal DTD": f"<!DOCTYPE t [<!ELEMENT x ANY>]>{junit(case)}".encode(),
+            "external DTD": f'<!DOCTYPE t SYSTEM "junit.dtd">{junit(case)}'.encode(),
+            "mixed case": f"<!dOcTyPe t [<!EnTiTy ok 'x'>]>{junit(case)}".encode(),
+            "declared latin-1 entity": (
+                '<?xml version="1.0" encoding="ISO-8859-1"?>'
+                f"<!DOCTYPE t [<!ENTITY ok '{case}'>]>{junit('&ok;')}"
+            ).encode("latin-1"),
+            "NUL byte": junit(case).encode() + b"\x00",
+            "UTF-16": junit(case).encode("utf-16"),
+            "malformed bytes": junit(case).encode()[:-5] + b"\xff\xfe",
+            "multi-byte declared encoding": (
+                f'<?xml version="1.0" encoding="Shift_JIS"?>{junit(case)}'
+            ).encode(),
+            "unknown encoding": f'<?xml version="1.0" encoding="no-such"?>{junit(case)}'.encode(),
+        }
+        for name, data in reports.items():
+            with self.subTest(name):
+                self.assertIsNone(self.parse_bytes(data))
+                path = self.dir / "j.xml"
+                clean = report_results.suite_entry(name, ["cmd"], 0, path, self.dir)
+                self.assertEqual(clean["status"], "INCOMPLETE")
+                failing = report_results.suite_entry(name, ["cmd"], 1, path, self.dir)
+                self.assertEqual(failing["status"], "FAIL")
+                summary = report_results.build_summary("test", [clean, failing])
+                self.assertNotIn("<", report_results.console_line(summary))
+                self.assertNotIn("<", json.dumps(summary))
+
+    def test_valid_reports_in_declared_encodings_keep_their_counts(self) -> None:
+        body = junit(
+            '<testcase classname="café" name="ok"/><testcase name="f"><failure/></testcase>'
+        )
+        reports = {
+            "UTF-8": body.encode(),
+            "UTF-8 BOM": body.encode("utf-8-sig"),
+            "declared UTF-8": f'<?xml version="1.0" encoding="utf-8"?>{body}'.encode(),
+            "declared ISO-8859-1": (
+                f'<?xml version="1.0" encoding="ISO-8859-1"?>{body}'.encode("latin-1")
+            ),
+            "declared ASCII": (
+                f'<?xml version="1.0" encoding="US-ASCII"?>{body.replace("é", "&#233;")}'
+            ).encode("ascii"),
+        }
+        for name, data in reports.items():
+            with self.subTest(name):
+                counts = self.parse_bytes(data)
+                self.assertIsNotNone(counts)
+                self.assertEqual(
+                    (counts["selected"], counts["passed"], counts["failed"]), (2, 1, 1)
+                )
+
 
 class DecideAndSummaryTests(unittest.TestCase):
     def counts(self, **kw: int) -> dict[str, int]:
