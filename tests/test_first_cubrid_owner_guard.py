@@ -67,7 +67,7 @@ class FakeConnection:
         self._statements.append("ROLLBACK")
 
     def close(self) -> None:
-        pass
+        self._statements.append("CLOSE")
 
 
 def run_lesson(monkeypatch, script: str, catalog: list[tuple[str, str]]) -> tuple[int, list[str]]:
@@ -127,3 +127,25 @@ def test_cleanup_drops_the_current_users_marked_table(monkeypatch):
 
     assert status == 0
     assert changes(statements) == [f"DROP TABLE {TABLE}"]
+
+
+@pytest.mark.parametrize(
+    ("catalog", "expected_status", "expected_writes"),
+    [
+        pytest.param([], 0, [], id="table_absent"),
+        pytest.param([(CURRENT_USER, "")], 1, [], id="table_not_marked"),
+        pytest.param(
+            [(CURRENT_USER, MARKER)], 0, [f"DROP TABLE {TABLE}", "COMMIT"], id="table_marked"
+        ),
+    ],
+)
+def test_cleanup_commits_only_its_drop_and_always_closes(
+    monkeypatch, catalog, expected_status, expected_writes
+):
+    status, statements = run_lesson(monkeypatch, "04_cleanup", catalog)
+
+    writes = [sql for sql in statements if sql.split()[0] in {"DROP", "COMMIT", "ROLLBACK"}]
+    assert status == expected_status
+    assert writes == expected_writes
+    assert statements.count("CLOSE") == 1
+    assert statements[-1] == "CLOSE"
