@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+inheritance: true
+early_access: false
+tone_instructions: "Be concise and evidence-based. Prioritize correctness, security, compatibility and regressions. Identify observable impact and actionable fixes; distinguish optional suggestions."
+reviews:
+  profile: chill
+  auto_approvals:
+    enabled: false
+    allow_author_approval: false
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  poem: false
+  in_progress_fortune: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 0
+    drafts: false
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Follow AGENTS.md, CONTRIBUTING.md and applicable CUBRID Lab PR review standard.
+        Apply the same criteria to human-authored and AI-assisted changes.
+        Focus on observable defects; avoid duplicating deterministic formatting checks.
+        Respect contributor reservations, compatibility, required final-head CI and release safeguards.
+        AI findings are advisory, not independent approval or evidence that tests ran.
+        Review tests for meaningful behavioral coverage, not redundant cases.
+    - path: "**/*"
+      instructions: |
+        Review Python-only production examples for parameterized queries, cookbook_ table prefixes, reproducible setup, correct CUBRID SQL, expected output and accompanying tests and docs.
+    - path: ".github/workflows/**"
+      instructions: |
+        Check permissions, untrusted inputs, secret exposure, required checks and release integrity.
+        Preserve existing independent review and publishing safeguards.
+chat:
+  auto_reply: true
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "CONTRIBUTING.md"
+  learnings:
+    scope: local
