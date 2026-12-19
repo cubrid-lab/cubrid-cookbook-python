@@ -78,7 +78,7 @@ From the repository root, install the existing quickstart dependencies and the
 small offline test toolchain in a virtual environment:
 
 ```bash
-python3 -m pip install -r quickstart/5min-fastapi/requirements.txt -r templates/django/requirements.txt pytest httpx sqlalchemy ruff==0.16.4
+python3 -m pip install -r quickstart/5min-fastapi/requirements.txt -r templates/django/requirements.txt pytest httpx sqlalchemy greenlet ruff==0.16.4
 make check test
 ```
 
