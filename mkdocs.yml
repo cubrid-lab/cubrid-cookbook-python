@@ -73,7 +73,8 @@ nav:
       - Support matrix: support-matrix.md
   - Help:
       - Known issues: known-issues.md
-      - "Ask a question or report a bug": https://github.com/cubrid-lab/cubrid-cookbook-python/issues/new/choose
+      - "Ask a question": https://github.com/cubrid-lab/cubrid-cookbook-python/discussions
+      - "Report a bug or request an example": https://github.com/cubrid-lab/cubrid-cookbook-python/issues/new/choose
       - "Report a vulnerability privately": https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/SECURITY.md
   - 한국어:
       - 한국어 README: README.ko.md

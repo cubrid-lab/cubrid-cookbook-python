@@ -168,6 +168,7 @@ Tags `v0.1.0` and `v0.2.0` predate this file and have no sections.
 
 ### Documentation
 
+- **Questions have their own route to GitHub Discussions (#527)** — the issue chooser (`.github/ISSUE_TEMPLATE/config.yml`) now lists "Ask a question", `SUPPORT.md` names Discussions for questions and Issues for bugs and requests, and the site's Help menu has separate "Ask a question" and "Report a bug or request an example" entries instead of sending questions to the bug form. The "Questions?" section of `CONTRIBUTING.md` now says the same; it also offered an issue for a question.
 - **Recipe chooser and recipe READMEs state test and port prerequisites (#686 review follow-up)** — the "Find a recipe by task" table in `README.md`, `docs/index.md` and `docs/README.ko.md` now says the test commands need pytest and a separate, disposable `CUBRID_TEST_URL` database (the inventory suite drops its tables around every test; the worker suite needs a dedicated, empty database), and that the RAG stack needs the shared lab stopped first because both publish `127.0.0.1:33000`. The inventory, saga and RAG READMEs say the same.
 - **Java-to-Python type table describes LOB values correctly (#667 review follow-up)** — `migration/java-to-python/README.md` and `docs/ko/migration-java-to-python.md` said BLOB/CLOB map to `bytes`/`str`. A plain pycubrid cursor fetches a non-NULL LOB as a LOB handle `dict` (checked on CUBRID 11.2 and 11.4 with pycubrid 1.18.0); the row now says so and links `fundamentals/pycubrid/06_lob.py` for reading it.
 
