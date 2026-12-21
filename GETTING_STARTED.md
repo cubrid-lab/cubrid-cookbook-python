@@ -15,7 +15,9 @@ python3 -m venv .venv          # Python 3.11 or later
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 ```
 
-The clone is what step 0 and paths 1 and 2 run: `make docker-up` and the example scripts live in it, not in the PyPI packages. The virtual environment also keeps the `pip install` commands below from failing with `externally-managed-environment` on Debian, Ubuntu and Homebrew Pythons.
+The clone is what step 0 and paths 1 and 2 run: `make docker-up` and the example scripts live in it, not in the PyPI packages. The virtual environment also keeps the `pip install` commands below from failing with `externally-managed-environment` on Debian, Ubuntu and Homebrew Pythons. 
+
+Optional environment overrides are documented in [`.env.example`](.env.example): copy it to `.env` only if you need them. Docker Compose reads `CUBRID_VERSION` and `CUBRID_TEST_PORT` from it, the `templates/ai-agent` scripts read the `CUBRID_*` connection settings, and the SQLAlchemy/Alembic templates read `DATABASE_URL`. Most examples default to `localhost:33000/testdb` and need no `.env` file; if you change `CUBRID_TEST_PORT`, also update the examples' connection settings, which still point at 33000.
 
 ## 0. Start CUBRID (all paths)
 
