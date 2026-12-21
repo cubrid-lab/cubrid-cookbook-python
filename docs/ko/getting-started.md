@@ -17,7 +17,9 @@ python3 -m venv .venv          # Python 3.11 이상
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 ```
 
-0단계와 1, 2번 경로가 실행하는 것은 클론 안에 있습니다. `make docker-up`과 예제 스크립트는 PyPI 패키지가 아니라 클론에 있습니다. 가상 환경을 쓰면 Debian, Ubuntu, Homebrew Python에서 `pip install`이 `externally-managed-environment` 오류로 실패하는 일도 없습니다.
+0단계와 1, 2번 경로가 실행하는 것은 클론 안에 있습니다. `make docker-up`과 예제 스크립트는 PyPI 패키지가 아니라 클론에 있습니다. 가상 환경을 쓰면 Debian, Ubuntu, Homebrew Python에서 `pip install`이 `externally-managed-environment` 오류로 실패하는 일도 없습니다. 
+
+선택 사항인 환경 재정의는 루트 [`.env.example`](../../.env.example)에 문서화되어 있습니다. 필요할 때만 `.env`로 복사하세요. Docker Compose는 여기서 `CUBRID_VERSION`과 `CUBRID_TEST_PORT`를 읽고, `templates/ai-agent` 스크립트는 `CUBRID_*` 연결 설정을, SQLAlchemy/Alembic 템플릿은 `DATABASE_URL`을 읽습니다. 대부분의 예제는 기본값인 `localhost:33000/testdb`를 사용하므로 `.env` 파일이 필요 없습니다. `CUBRID_TEST_PORT`를 바꾸면 예제의 연결 설정도 함께 바꿔야 합니다. 예제는 여전히 33000을 가리킵니다.
 
 ## 0. CUBRID 시작 (모든 경로 공통)
 
