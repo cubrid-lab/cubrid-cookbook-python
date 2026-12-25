@@ -26,8 +26,6 @@ reviews:
         Respect contributor reservations, compatibility, required final-head CI and release safeguards.
         AI findings are advisory, not independent approval or evidence that tests ran.
         Review tests for meaningful behavioral coverage, not redundant cases.
-    - path: "**/*"
-      instructions: |
         Review Python-only production examples for parameterized queries, cookbook_ table prefixes, reproducible setup, correct CUBRID SQL, expected output and accompanying tests and docs.
     - path: ".github/workflows/**"
       instructions: |
