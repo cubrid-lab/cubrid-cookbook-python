@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Ask a question
+    url: https://github.com/cubrid-lab/cubrid-cookbook-python/discussions
+    about: Ask how to use a recipe or get help with your setup in GitHub Discussions; use the forms below for bugs and requests
   - name: CUBRID Documentation
     url: https://cubrid.org/documentation
     about: Official CUBRID database documentation

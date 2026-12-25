@@ -1409,8 +1409,10 @@ not need label permissions.
 
 ## Questions?
 
-Open a [GitHub Discussion](https://github.com/cubrid-lab/cubrid-cookbook-python/discussions)
-or file an [issue](https://github.com/cubrid-lab/cubrid-cookbook-python/issues).
+Ask how-to questions and get help with your setup in
+[GitHub Discussions](https://github.com/cubrid-lab/cubrid-cookbook-python/discussions).
+Use [GitHub Issues](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/new/choose)
+for bugs and requests.
 
 
 ## Issue handoff and development progress
