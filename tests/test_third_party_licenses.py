@@ -295,7 +295,7 @@ class RequirementCoverage(unittest.TestCase):
             "      python -m pip install --upgrade pip &&\n"
             "      pip install -r a/requirements.txt \\\n"
             "        celery[redis]\n"
-            "  - run: pip install ruff==0.16.4\n"
+            "  - run: pip install ruff==0.17.7\n"
             "  - uses: ./.github/workflows/live-smoke.yml\n"
             "    with:\n"
             "      setup-command: >-\n"

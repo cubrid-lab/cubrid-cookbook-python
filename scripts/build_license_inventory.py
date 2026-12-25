@@ -42,7 +42,7 @@ END = "<!-- END GENERATED INVENTORY -->"
 # .github/actions/pr-smoke rather than through a requirements file. The docs
 # build tools are not listed here: they come from DOCS_PINS so their versions
 # cannot drift from what docs.yml and the ci.yml docs-site job install.
-TOOLING = ("ruff==0.16.4", "pytest", "pytest-asyncio")
+TOOLING = ("ruff==0.17.7", "pytest", "pytest-asyncio")
 # Pinned docs build tools; requirement_files() skips dot-directories, so this
 # file is read explicitly as its own set.
 DOCS_PINS = ROOT / ".github" / "requirements-docs.txt"

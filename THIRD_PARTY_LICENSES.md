@@ -309,7 +309,7 @@ added or removed, or when its declared packages change.
 | rich | 15.0.0 | MIT License | Permissive | https://github.com/Textualize/rich | S11 |
 | rich-rst | 2.2.0 | MIT | Permissive | https://github.com/wasi-master/rich-rst | S11 |
 | rpds-py | 2026.9.1 | MIT | Permissive | https://github.com/crate-py/rpds | S11, S20 |
-| ruff | 0.16.4 | MIT | Permissive | https://github.com/astral-sh/ruff | TOOLING |
+| ruff | 0.17.7 | MIT | Permissive | https://github.com/astral-sh/ruff | TOOLING |
 | SecretStorage | 3.5.0 | BSD-3-Clause | Permissive | https://github.com/mitya57/secretstorage | S11 |
 | six | 1.17.0 | MIT License | Permissive | https://github.com/benjaminp/six | DOCS, S05, S18, S19, S20 |
 | SQLAlchemy | 2.1.3, 2.1.4 | MIT | Permissive | https://www.sqlalchemy.org | S01, S02, S04, S05, S07, S08, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24 |

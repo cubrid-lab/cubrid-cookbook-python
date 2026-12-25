@@ -239,6 +239,7 @@ Tags `v0.1.0` and `v0.2.0` predate this file and have no sections.
 
 ### CI
 
+- **Pinned `ruff` raised to `0.17.7` in CI (#702)** — the lint and offline jobs, the contributor setup command and the license inventory use the version that the sibling Python repositories pin. No source file needed a lint or formatting change.
 - **Dependency preflight honors environment markers (#581)** — `scripts/example_requirements.py --check` parses PEP 508 requirements with `packaging` and checks installed distributions only when their Python/platform markers apply. Presence-only behavior is retained for applicable dependencies; pip options/includes remain excluded. Invalid lines report their file and line number, and URL hash fragments no longer hide following markers. File discovery stays standard-library-only so `make deps` can run before the checking tools are installed. Deterministic offline tests cover Python/platform conditions, direct URLs and diagnostics.
 - Exempt Dependabot-authored PR bodies containing quoted upstream notes from the foreign-issue closing guard, retaining all title/commit checks and full checks for other authors (#553).
 - Build demo media in a fresh staging directory and replace the previous output set only after all conversions succeed, restoring the backup on publication failure (#601).
