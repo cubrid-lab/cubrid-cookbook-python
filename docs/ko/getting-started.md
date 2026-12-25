@@ -17,9 +17,9 @@ python3 -m venv .venv          # Python 3.11 이상
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 ```
 
-0단계와 1, 2번 경로가 실행하는 것은 클론 안에 있습니다. `make docker-up`과 예제 스크립트는 PyPI 패키지가 아니라 클론에 있습니다. 가상 환경을 쓰면 Debian, Ubuntu, Homebrew Python에서 `pip install`이 `externally-managed-environment` 오류로 실패하는 일도 없습니다. 
+0단계와 1, 2번 경로가 실행하는 것은 클론 안에 있습니다. `make docker-up`과 예제 스크립트는 PyPI 패키지가 아니라 클론에 있습니다. 가상 환경을 쓰면 Debian, Ubuntu, Homebrew Python에서 `pip install`이 `externally-managed-environment` 오류로 실패하는 일도 없습니다.
 
-선택 사항인 환경 재정의는 루트 [`.env.example`](../../.env.example)에 문서화되어 있습니다. 필요할 때만 `.env`로 복사하세요. Docker Compose는 여기서 `CUBRID_VERSION`과 `CUBRID_TEST_PORT`를 읽고, `templates/ai-agent` 스크립트는 `CUBRID_*` 연결 설정을, SQLAlchemy/Alembic 템플릿은 `DATABASE_URL`을 읽습니다. 대부분의 예제는 기본값인 `localhost:33000/testdb`를 사용하므로 `.env` 파일이 필요 없습니다. `CUBRID_TEST_PORT`를 바꾸면 예제의 연결 설정도 함께 바꿔야 합니다. 예제는 여전히 33000을 가리킵니다.
+선택 사항인 환경 재정의는 루트 [`.env.example`](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/.env.example)에 문서화되어 있습니다. 필요할 때만 `.env`로 복사하세요. Docker Compose는 루트 `.env`를 자동으로 불러와 그중 `CUBRID_VERSION`과 `CUBRID_TEST_PORT`만 읽습니다. 예제 파일을 `.env`로 복사해도 값이 셸에 내보내지지는 않습니다. `templates/ai-agent` 스크립트는 내보내진 환경에서 `CUBRID_*` 연결 설정을 읽으므로, 먼저 값을 내보내세요(예: `set -a; source .env; set +a`). 대시보드, Django 및 `templates/ai-agent/05_chatbot_backend.py` 템플릿은 내보내진 환경에서 `DATABASE_URL`을 읽습니다. Alembic 예제는 `DATABASE_URL`을 읽지 않고 `fundamentals/alembic/alembic_programmatic.py`에 하드코딩된 URL을 사용하므로, 다른 곳을 가리켜야 하면 그 URL을 직접 수정하세요. 대부분의 예제는 기본값인 `localhost:33000/testdb`를 사용하므로 `.env` 파일이 필요 없습니다. `CUBRID_TEST_PORT`를 바꾸면 예제의 연결 설정도 함께 바꿔야 합니다. 예제는 여전히 33000을 가리킵니다.
 
 ## 0. CUBRID 시작 (모든 경로 공통)
 
