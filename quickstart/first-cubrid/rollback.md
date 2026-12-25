@@ -47,7 +47,9 @@ You can run this lesson again: it adds and discards the same extra row each
 time.
 
 If it prints `The tutorial table cookbook_first_cubrid_notes is missing: run 02_save_and_verify.py first.`,
-do [lesson 3](save-a-row.md) first.
+do [lesson 3](save-a-row.md) first. If it prints `A table named cookbook_first_cubrid_notes exists
+but was not created by this tutorial.`, the table belongs to someone else and
+nothing was changed; use a separate, disposable database for the tutorial.
 
 ## Next step
 

@@ -19,7 +19,12 @@ MARKER = "created by the cubrid-cookbook first-cubrid tutorial"
 
 def table_comment(cursor: pycubrid.Cursor) -> str | None:
     """Return the table's comment, or None when the table does not exist."""
-    cursor.execute("SELECT comment FROM db_class WHERE class_name = ?", (TABLE,))
+    # On CUBRID 11.4 a DBA also sees other users' tables of the same name, but the
+    # unqualified table name in the SQL below means the current user's table.
+    cursor.execute(
+        "SELECT comment FROM db_class WHERE class_name = ? AND owner_name = CURRENT_USER",
+        (TABLE,),
+    )
     row = cursor.fetchone()
     return None if row is None else (row[0] or "")
 
@@ -35,7 +40,7 @@ def main() -> int:
             return 1
         if comment is not None:
             print(f"A table named {TABLE} already exists and was not created by this tutorial.")
-            print("Nothing was changed.")
+            print("Nothing was changed. Use a separate, disposable database for the tutorial.")
             return 1
 
         cursor.execute(

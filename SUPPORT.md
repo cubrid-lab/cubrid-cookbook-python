@@ -3,7 +3,8 @@
 ## Getting Help
 
 - **Documentation**: [cubrid-lab.github.io/cubrid-cookbook-python](https://cubrid-lab.github.io/cubrid-cookbook-python/)
-- **Issues**: [GitHub Issues](https://github.com/cubrid-lab/cubrid-cookbook-python/issues)
+- **Questions**: [GitHub Discussions](https://github.com/cubrid-lab/cubrid-cookbook-python/discussions) — how-to questions and help with your setup
+- **Bugs and requests**: [GitHub Issues](https://github.com/cubrid-lab/cubrid-cookbook-python/issues)
 - **Support matrix**: [SUPPORT_MATRIX.md](SUPPORT_MATRIX.md) — tested CUBRID/Python/driver combinations
 
 ## Reporting Bugs

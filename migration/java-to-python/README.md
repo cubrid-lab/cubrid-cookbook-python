@@ -66,7 +66,7 @@ Our [benchmark results](../../performance/) show pycubrid performs well after re
 2. **Auto-commit**: JDBC defaults to auto-commit ON — pycubrid defaults to auto-commit OFF
 3. **Resource cleanup**: JDBC requires explicit `close()` in finally — Python has `with` statements
 4. **Null handling**: JDBC `wasNull()` pattern — Python returns `None` naturally
-5. **Type mapping**: Java types map cleanly to Python types (see table below)
+5. **Type mapping**: Java types map cleanly to Python types, except LOBs (see table below)
 
 ### Type Mapping
 
@@ -79,5 +79,5 @@ Our [benchmark results](../../performance/) show pycubrid performs well after re
 | DATE | `java.sql.Date` | `datetime.date` |
 | TIME | `java.sql.Time` | `datetime.time` |
 | TIMESTAMP | `java.sql.Timestamp` | `datetime.datetime` |
-| BLOB / CLOB | `Blob` / `Clob` | `bytes` / `str` |
+| BLOB / CLOB | `Blob` / `Clob` | Insert `bytes` / `str` directly (use pycubrid 1.7.0 or later: older releases can add stray backslashes before newlines in CLOB text). A plain pycubrid cursor fetches a non-NULL value as a LOB handle `dict` (`lob_type`, `lob_length`, `packed_lob_handle`, …), not `bytes` / `str`: read it with `pycubrid.Lob`, as in [`fundamentals/pycubrid/06_lob.py`](../../fundamentals/pycubrid/06_lob.py). A NULL LOB is `None` |
 | NULL | `null` + `wasNull()` | `None` |

@@ -31,12 +31,17 @@ settings = {"host": "localhost", "port": 33000, "database": "testdb", "user": "d
 first = pycubrid.connect(**settings)
 try:
     cursor = first.cursor()
-    cursor.execute("SELECT comment FROM db_class WHERE class_name = ?", ("cookbook_first_cubrid_notes",))
+    cursor.execute(
+        "SELECT comment FROM db_class WHERE class_name = ? AND owner_name = CURRENT_USER",
+        ("cookbook_first_cubrid_notes",),
+    )
     row = cursor.fetchone()
-    if row is None or row[0] != "created by the cubrid-cookbook first-cubrid tutorial":
+    if row is None:
+        raise SystemExit("cookbook_first_cubrid_notes is missing: run lesson 3 first. Nothing was changed.")
+    if row[0] != "created by the cubrid-cookbook first-cubrid tutorial":
         raise SystemExit(
-            "cookbook_first_cubrid_notes is missing or was not created by this tutorial: "
-            "run lesson 3 first. Nothing was changed."
+            "cookbook_first_cubrid_notes was not created by this tutorial. Nothing was changed. "
+            "Use a separate, disposable database for the tutorial."
         )
     cursor.execute(
         "SELECT note FROM cookbook_first_cubrid_notes WHERE note = ?",
@@ -79,13 +84,21 @@ the uncommitted practice row: the count drops from 3 to 2 on the same connection
 and the second connection confirms only the two committed rows remain. For the same steps as full lessons, see
 [lesson 3](save-a-row.md) and [lesson 4](rollback.md).
 
-The practice checks the table's comment first, the same guard `03_rollback.py`
-and `04_cleanup.py` use, so it is safe to run after an interrupted lesson. If a
-table with that name exists but this tutorial did not create it, nothing is read
-or written and you see:
+The practice checks the comment of your own table first (`owner_name = CURRENT_USER`:
+on CUBRID 11.4 a DBA also sees other users' tables of the same name), the same
+guard `03_rollback.py` and `04_cleanup.py` use, so it is safe to run after an
+interrupted lesson. If the table is missing, nothing is read or written and you see:
 
 ```text
-cookbook_first_cubrid_notes is missing or was not created by this tutorial: run lesson 3 first. Nothing was changed.
+cookbook_first_cubrid_notes is missing: run lesson 3 first. Nothing was changed.
+```
+
+If a table with that name exists but this tutorial did not create it, running
+lesson 3 again cannot help, because lesson 3 refuses to touch that table too.
+Nothing is read or written and you see:
+
+```text
+cookbook_first_cubrid_notes was not created by this tutorial. Nothing was changed. Use a separate, disposable database for the tutorial.
 ```
 
 Optional feedback: if this practice or a lesson was unclear, use the
@@ -127,7 +140,8 @@ If you pressed Ctrl-C, or the terminal closed:
   `04_cleanup.py`, then lesson 3 again.
 - If it prints `A table named cookbook_first_cubrid_notes already exists and was not
   created by this tutorial.`, that table belongs to someone else; the tutorial
-  changes nothing and will not drop it.
+  changes nothing and will not drop it. Use a separate, disposable database for
+  the tutorial.
 - If the database itself stopped, run `CUBRID_VERSION=11.4 docker compose up -d`
   and `python scripts/wait_for_cubrid.py` again.
 

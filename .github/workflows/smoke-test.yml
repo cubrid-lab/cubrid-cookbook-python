@@ -287,6 +287,8 @@ jobs:
 
       - name: Check Make and readiness guards (offline)
         run: |
+          # packaging: tests/test_make_commands.py runs scripts/example_requirements.py, which parses markers with it.
+          python -m pip install "packaging>=22"
           python -m unittest discover -s tests -p 'test_make_commands.py' -v
           python -m unittest discover -s tests -p 'test_wait_for_cubrid.py' -v
 

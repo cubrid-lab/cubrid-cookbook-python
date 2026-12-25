@@ -31,12 +31,17 @@ settings = {"host": "localhost", "port": 33000, "database": "testdb", "user": "d
 first = pycubrid.connect(**settings)
 try:
     cursor = first.cursor()
-    cursor.execute("SELECT comment FROM db_class WHERE class_name = ?", ("cookbook_first_cubrid_notes",))
+    cursor.execute(
+        "SELECT comment FROM db_class WHERE class_name = ? AND owner_name = CURRENT_USER",
+        ("cookbook_first_cubrid_notes",),
+    )
     row = cursor.fetchone()
-    if row is None or row[0] != "created by the cubrid-cookbook first-cubrid tutorial":
+    if row is None:
+        raise SystemExit("cookbook_first_cubrid_notes is missing: run lesson 3 first. Nothing was changed.")
+    if row[0] != "created by the cubrid-cookbook first-cubrid tutorial":
         raise SystemExit(
-            "cookbook_first_cubrid_notes is missing or was not created by this tutorial: "
-            "run lesson 3 first. Nothing was changed."
+            "cookbook_first_cubrid_notes was not created by this tutorial. Nothing was changed. "
+            "Use a separate, disposable database for the tutorial."
         )
     cursor.execute(
         "SELECT note FROM cookbook_first_cubrid_notes WHERE note = ?",
@@ -79,13 +84,21 @@ Second connection sees rows: 2
 같은 단계를 단원으로 다시 보려면 [3단원](first-cubrid-save-a-row.md)과
 [4단원](first-cubrid-rollback.md)을 보세요.
 
-실습은 먼저 테이블의 comment를 확인합니다. `03_rollback.py`와 `04_cleanup.py`가 쓰는 것과
-같은 보호 장치이므로, 단원이 도중에 멈춘 뒤에도 안전하게 실행할 수 있습니다. 같은 이름의
-테이블이 있지만 이 튜토리얼이 만든 것이 아니라면 아무것도 읽거나 쓰지 않고 다음 메시지를
+실습은 먼저 현재 사용자가 소유한 테이블의 comment를 확인합니다(`owner_name = CURRENT_USER`:
+CUBRID 11.4에서는 DBA가 다른 사용자의 같은 이름 테이블도 볼 수 있습니다). `03_rollback.py`와
+`04_cleanup.py`가 쓰는 것과 같은 보호 장치이므로, 단원이 도중에 멈춘 뒤에도 안전하게 실행할 수
+있습니다. 테이블이 없으면 아무것도 읽거나 쓰지 않고 다음 메시지를 출력합니다.
+
+```text
+cookbook_first_cubrid_notes is missing: run lesson 3 first. Nothing was changed.
+```
+
+같은 이름의 테이블이 있지만 이 튜토리얼이 만든 것이 아니라면 3단원도 그 테이블을 건드리지
+않으므로 3단원을 다시 실행해도 해결되지 않습니다. 아무것도 읽거나 쓰지 않고 다음 메시지를
 출력합니다.
 
 ```text
-cookbook_first_cubrid_notes is missing or was not created by this tutorial: run lesson 3 first. Nothing was changed.
+cookbook_first_cubrid_notes was not created by this tutorial. Nothing was changed. Use a separate, disposable database for the tutorial.
 ```
 
 선택 피드백: 이 실습이나 단원이 불명확했다면
@@ -127,6 +140,7 @@ Ctrl-C를 눌렀거나 터미널이 닫혔다면:
   `04_cleanup.py`를 실행한 뒤 3단원을 다시 실행하세요.
 - `A table named cookbook_first_cubrid_notes already exists and was not created by this tutorial.`이
   출력되면 그 테이블은 다른 사람의 것입니다. 튜토리얼은 아무것도 바꾸지 않고, 그 테이블을 지우지도 않습니다.
+  튜토리얼에는 별도의 일회용 데이터베이스를 사용하세요.
 - 데이터베이스 자체가 멈췄다면 `CUBRID_VERSION=11.4 docker compose up -d`와
   `python scripts/wait_for_cubrid.py`를 다시 실행하세요.
 

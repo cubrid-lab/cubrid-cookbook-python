@@ -29,8 +29,14 @@ python -m pytest tests/ -v
 ```
 
 Tests use a temporary SQLite database by default. Set `CUBRID_TEST_URL` to run
-them against a live CUBRID instance:
+them against a live CUBRID instance. The suite drops this recipe's tables before
+and after every test, so `CUBRID_TEST_URL` must name a separate, disposable
+database, never the shared lab database where `run.py` wrote its rows. The
+example below uses a throwaway container on port 33005:
 
 ```bash
-CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33000/testdb" python -m pytest tests/ -v
+docker run -d --name cubrid-recipe-test -p 127.0.0.1:33005:33000 -e CUBRID_DB=testdb cubrid/cubrid:11.2
+# wait until the container accepts connections, then:
+CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33005/testdb" python -m pytest tests/ -v
+docker rm -f cubrid-recipe-test
 ```

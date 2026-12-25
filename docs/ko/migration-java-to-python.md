@@ -79,7 +79,7 @@ Reduction                —            75%         81%
 2. **오토커밋 기본값**: JDBC는 기본이 ON이지만 `pycubrid`는 기본이 OFF입니다.
 3. **리소스 정리**: JDBC는 `finally`에서 명시적으로 `close()`해야 하지만 Python은 `with` 문으로 정리할 수 있습니다.
 4. **NULL 처리**: JDBC의 `wasNull()` 패턴 대신 Python은 자연스럽게 `None`을 반환합니다.
-5. **타입 매핑**: Java 타입은 아래 표와 같이 Python 타입에 대응합니다.
+5. **타입 매핑**: Java 타입은 LOB을 제외하면 아래 표와 같이 Python 타입에 대응합니다.
 
 ### 타입 매핑
 
@@ -92,7 +92,7 @@ Reduction                —            75%         81%
 | `DATE` | `java.sql.Date` | `datetime.date` |
 | `TIME` | `java.sql.Time` | `datetime.time` |
 | `TIMESTAMP` | `java.sql.Timestamp` | `datetime.datetime` |
-| `BLOB` / `CLOB` | `Blob` / `Clob` | `bytes` / `str` |
+| `BLOB` / `CLOB` | `Blob` / `Clob` | 삽입은 `bytes` / `str`를 그대로 사용합니다(pycubrid 1.7.0 이상을 사용하세요. 이전 버전은 CLOB 텍스트의 줄바꿈 앞에 불필요한 백슬래시를 넣을 수 있습니다). 일반 pycubrid 커서는 NULL이 아닌 값을 `bytes` / `str`가 아니라 LOB 핸들 `dict`(`lob_type`, `lob_length`, `packed_lob_handle` 등)로 가져옵니다. [`fundamentals/pycubrid/06_lob.py`](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/fundamentals/pycubrid/06_lob.py)처럼 `pycubrid.Lob`으로 읽으세요. NULL LOB은 `None`입니다 |
 | `NULL` | `null` + `wasNull()` | `None` |
 
 ## 관련 문서

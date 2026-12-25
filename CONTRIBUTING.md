@@ -78,7 +78,7 @@ From the repository root, install the existing quickstart dependencies and the
 small offline test toolchain in a virtual environment:
 
 ```bash
-python3 -m pip install -r quickstart/5min-fastapi/requirements.txt pytest httpx sqlalchemy ruff==0.16.4
+python3 -m pip install -r quickstart/5min-fastapi/requirements.txt -r templates/django/requirements.txt pytest httpx sqlalchemy ruff==0.16.4
 make check test
 ```
 
@@ -1409,8 +1409,10 @@ not need label permissions.
 
 ## Questions?
 
-Open a [GitHub Discussion](https://github.com/cubrid-lab/cubrid-cookbook-python/discussions)
-or file an [issue](https://github.com/cubrid-lab/cubrid-cookbook-python/issues).
+Ask how-to questions and get help with your setup in
+[GitHub Discussions](https://github.com/cubrid-lab/cubrid-cookbook-python/discussions).
+Use [GitHub Issues](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/new/choose)
+for bugs and requests.
 
 
 ## Issue handoff and development progress

@@ -45,6 +45,9 @@ Rows after rollback: 2
 
 `The tutorial table cookbook_first_cubrid_notes is missing: run 02_save_and_verify.py first.`가
 출력되면 먼저 [3단원](first-cubrid-save-a-row.md)을 실행하세요.
+`A table named cookbook_first_cubrid_notes exists but was not created by this tutorial.`이
+출력되면 그 테이블은 다른 사람의 것이며 아무것도 바뀌지 않았습니다. 튜토리얼에는 별도의
+일회용 데이터베이스를 사용하세요.
 
 ## 다음 단계
 

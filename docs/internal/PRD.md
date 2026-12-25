@@ -164,15 +164,22 @@ Every example must:
 
 ## 6. Roadmap
 
-### Planned Additions
+Current priorities and the issues that own them are kept in
+[ROADMAP.md](../../ROADMAP.md), the canonical roadmap. This section is not
+maintained as a plan.
 
-| Item | Section | Priority |
-|---|---|---|
-| Alembic migration example | `fundamentals/` or `templates/` | Medium |
-| async/await patterns with asyncio | `performance/` | Medium |
-| Docker Compose multi-service template | `templates/` | Low |
-| GitHub Codespaces / Devcontainer | Root | Low |
-| Additional migration guides (PHP, C#) | `migration/` | Low |
+### Originally Planned Additions (historical)
+
+The table below is the original planning list, kept for context with its
+current state.
+
+| Item | Section | Original priority | Current state |
+|---|---|---|---|
+| Alembic migration example | `fundamentals/` or `templates/` | Medium | Exists: [`fundamentals/alembic/`](../../fundamentals/alembic/) |
+| async/await patterns with asyncio | `performance/` | Medium | Exists under fundamentals: [`fundamentals/async/`](../../fundamentals/async/) |
+| Docker Compose multi-service template | `templates/` | Low | Optional, demand driven (see ROADMAP.md) |
+| GitHub Codespaces / Devcontainer | Root | Low | Optional, demand driven (see ROADMAP.md) |
+| Additional migration guides (PHP, C#) | `migration/` | Low | Optional, demand driven (see ROADMAP.md) |
 
 ---
 

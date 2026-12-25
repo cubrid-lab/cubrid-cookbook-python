@@ -4,13 +4,16 @@ from importlib import import_module
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import inspect
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 get_db = import_module("database").get_db
-app = import_module("main").app
+main_module = import_module("main")
+app = main_module.app
+Base = import_module("database").Base
 
 
 @pytest.fixture
@@ -306,3 +309,28 @@ def test_resumed_run_compensates_the_step_it_skipped(client: TestClient):
     steps = {step["step_name"]: step["status"] for step in client.get("/orders/O-1/steps").json()}
     assert steps["reserve_inventory"] == "compensated"
     assert steps["charge_payment"] == "failed"
+
+
+def test_startup_creates_missing_tables(engine: Engine, monkeypatch: pytest.MonkeyPatch):
+    # A fresh lab database has none of the saga tables. Starting the app must
+    # create them, or the first POST /inventory-items fails on a missing table.
+    Base.metadata.drop_all(bind=engine)
+    monkeypatch.setattr(main_module, "engine", engine)
+    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+    def override_get_db():
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as c:
+            tables = set(inspect(engine).get_table_names())
+            assert set(Base.metadata.tables) <= tables
+            response = c.post("/inventory-items", json={"sku": "SKU-1", "available_qty": 10})
+            assert response.status_code == 201
+    finally:
+        app.dependency_overrides.clear()

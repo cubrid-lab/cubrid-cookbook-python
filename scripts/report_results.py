@@ -26,7 +26,9 @@ adds no coverage gate.
 The JUnit files are parsed with the standard library, like ``scripts/live_gate.py``
 already does for its own pytest JUnit output. They are produced by this repository's own
 test processes in the same run (never downloaded input), and this repository runs no
-XML-aware security linter (``ruff`` selects only E4, E7, E9 and F).
+XML-aware security linter (``ruff`` selects only E4, E7, E9 and F). A pytest or
+unittest JUnit report never holds a DTD or entity declaration, so a file with one, or
+with a NUL byte, is rejected before parsing and counts as no evidence (#600).
 """
 
 from __future__ import annotations
@@ -45,6 +47,11 @@ COUNTS = ("selected", "passed", "failed", "errors", "skipped", "xfailed", "xpass
 # records for it; count each test once, with its worst outcome.
 _SEVERITY = {"passed": 0, "xfailed": 1, "skipped": 2, "failed": 3, "errors": 4}
 
+# Checked on the raw bytes, case folded, before ElementTree sees the file. Expat only
+# reads ASCII compatible single byte encodings, UTF-8 and UTF-16, and UTF-16 always
+# holds a NUL byte, so these markers cannot hide behind a declared encoding.
+_REJECTED = (b"\x00", b"<!doctype", b"<!entity")
+
 
 def _outcome(case: ET.Element) -> str:
     if case.find("error") is not None:
@@ -57,10 +64,17 @@ def _outcome(case: ET.Element) -> str:
 
 
 def parse_junit(path: Path) -> dict[str, int] | None:
-    """Count the tests of a JUnit file; None if it is missing or unreadable."""
+    """Count the tests of a JUnit file; None if it is missing, unreadable or rejected."""
     try:
-        root = ET.parse(path).getroot()
-    except (OSError, ET.ParseError):
+        data = path.read_bytes()
+    except OSError:
+        return None
+    folded = data.lower()
+    if any(marker in folded for marker in _REJECTED):
+        return None
+    try:
+        root = ET.fromstring(data)
+    except (ET.ParseError, LookupError, ValueError):
         return None
     outcomes: dict[tuple[str, str], str] = {}
     for case in root.iter("testcase"):
