@@ -611,6 +611,78 @@ class WorkflowWiringTests(unittest.TestCase):
         self.assertIn("persist-credentials: false", job)
         self.assertNotIn("live-smoke.yml", job)
 
+    def test_a_suite_with_skipped_tests_fails_the_pytest_suites_job(self) -> None:
+        step = "\n".join(parse_jobs(CI)["pytest-suites"]).split("        run: |\n")[-1]
+        cases = {
+            "10 passed in 1.23s": 0,
+            "10 passed, 2 warnings in 1.23s": 0,
+            "1 passed, 9 skipped in 1.23s": 1,
+            "10 skipped in 1.23s": 1,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            # A stand-in for uv whose venv holds a python that prints pytest's last line.
+            uv = Path(tmp, "uv")
+            uv.write_text(
+                "#!/bin/bash\n"
+                '[ "$1" = venv ] || exit 0\n'
+                'mkdir -p "$2/bin"\n'
+                'printf \'#!/bin/bash\\necho "== $PYTEST_LAST_LINE =="\\n\' > "$2/bin/python"\n'
+                'chmod +x "$2/bin/python"\n'
+            )
+            uv.chmod(0o755)
+            for last_line, code in cases.items():
+                with self.subTest(last_line=last_line):
+                    env = {
+                        **os.environ,
+                        "PATH": f"{tmp}:{os.environ['PATH']}",
+                        "RUNNER_TEMP": tmp,
+                        "GITHUB_STEP_SUMMARY": str(Path(tmp, "summary.md")),
+                        "SUITES": '["templates/flask/01-basic-crud"]',
+                        "SKIPPED": "[]",
+                        "PYTEST_LAST_LINE": last_line,
+                    }
+                    done = subprocess.run(
+                        ["bash", "-c", textwrap.dedent(step)],
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        timeout=30,
+                    )
+                    self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+
+    def test_live_smoke_suites_fail_without_a_database_url(self) -> None:
+        guard = ': "${CUBRID_TEST_URL:?not set, the live tests would be skipped}"'
+        guarded = []
+        for name, lines in parse_jobs(CI).items():
+            job = "\n".join(lines)
+            if "    uses: cubrid-lab/.github/.github/workflows/live-smoke.yml@" not in job:
+                continue
+            command = job.split("      test-command:", 1)[1]
+            if "-m pytest" in command:
+                guarded.append(name)
+                self.assertLess(command.index(guard), command.index("-m pytest"), name)
+        self.assertEqual(
+            sorted(guarded),
+            [
+                "async-worker-pytest",
+                "cqrs-pinned-pytest",
+                "dashboard-pytest",
+                "django-bridge-pytest",
+            ],
+        )
+        # live-smoke.yml pipes the command into tee, with pipefail set.
+        script = f"set -o pipefail\n{guard} && echo ran 2>&1 | tee /dev/null"
+        for url, code in (("", 1), ("cubrid+pycubrid://dba@localhost:33000/testdb", 0)):
+            done = subprocess.run(
+                ["bash", "-c", script],
+                env={**os.environ, "CUBRID_TEST_URL": url},
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            self.assertEqual(min(done.returncode, 1), code, done.stderr)
+            self.assertEqual("ran" in done.stdout, code == 0)
+
     def test_docs_site_build_runs_on_every_pr(self) -> None:
         # A PR that only deletes or renames an example linked from a README
         # classifies as "docs" with no docs path, yet scripts/stage_docs.py must
