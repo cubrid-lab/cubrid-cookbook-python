@@ -82,7 +82,8 @@ Connected to database: testdb
 
 If you see `failed to connect to CUBRID broker` instead, the lab is not
 running or not ready yet: go back to [Prepare the lab](README.md#2-prepare-the-lab)
-and run the readiness check again.
+and run the readiness check again. For any other error, see
+[first-run problems](../../TROUBLESHOOTING.md).
 
 ## What the program did
 

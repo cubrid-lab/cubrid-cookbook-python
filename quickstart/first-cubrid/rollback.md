@@ -51,6 +51,8 @@ do [lesson 3](save-a-row.md) first. If it prints `A table named cookbook_first_c
 but was not created by this tutorial.`, the table belongs to someone else and
 nothing was changed; use a separate, disposable database for the tutorial.
 
+For a connection or package error, see [first-run problems](../../TROUBLESHOOTING.md).
+
 ## Next step
 
 Clean up and stop the lab safely: [lesson 5](finish.md).
