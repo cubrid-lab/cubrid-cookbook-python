@@ -3,12 +3,14 @@ from __future__ import annotations
 import celery
 
 BROKER_URL = "redis://localhost:6379/0"
-DATABASE_URL = "cubrid+pycubrid://dba@localhost:33000/testdb"
+# Celery's own database backend cannot be used here: it stores results in BLOB columns, and
+# sqlalchemy-cubrid returns a LOB locator instead of the content when it reads one.
+RESULT_BACKEND_URL = "redis://localhost:6379/1"
 
 app = getattr(celery, "Celery")(
     "cubrid_cookbook_celery",
     broker=BROKER_URL,
-    backend=f"db+{DATABASE_URL}",
+    backend=RESULT_BACKEND_URL,
     include=["tasks.data_tasks", "tasks.email_tasks"],
 )
 
