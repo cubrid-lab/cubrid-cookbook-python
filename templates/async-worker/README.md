@@ -113,6 +113,8 @@ attempt used one.
   key. The report and its request row are written in one transaction, so a failed
   attempt leaves neither, and of two attempts at the same time only one commits.
   The other finds the key taken and returns the stored report.
+- **An unreachable database is retried too**, up to three times, one second apart. If
+  it is still away after that, the task fails; send the same request again later.
 - **Choose the key from the request**, such as a report name and its date. A
   random value for each call would never match.
 - **The first request wins.** The same key with other data returns the first
@@ -168,7 +170,7 @@ attempt**, so a retried `send_notification` leaves one row per attempt:
 |---|---|
 | `STARTED` | The attempt is running, or it ended in a way that could not be recorded (see below) |
 | `SUCCESS` | The attempt finished; `result` holds its return value |
-| `RETRY` | `send_notification` failed and Celery retries it; `result` holds the error and the retry count |
+| `RETRY` | `send_notification` or `generate_report_once` failed and Celery retries it; `result` holds the error and the retry count |
 | `FAILED` | The attempt failed and is not retried; `result` holds the error |
 
 `aggregate_sales` checks its date arguments before it writes a row, so an
@@ -180,8 +182,10 @@ attempts have `completed_at` set, so `cleanup_old_records` can remove them.
 Limits: the status update is a separate transaction from the task's work.
 If it fails too, for example because the database is unavailable, the error is
 logged and the row stays `STARTED`; the task's own error still propagates. A
-worker process that is killed mid-task also leaves `STARTED`. This example has
-no reconciler for such rows, and it does not make tasks run exactly once.
+worker process that is killed mid-task also leaves `STARTED`. An attempt that
+cannot write its first row leaves no row; only `generate_report_once` is retried
+then. This example has no reconciler for `STARTED` rows, and it does not make tasks
+run exactly once.
 
 ## Retention cleanup
 

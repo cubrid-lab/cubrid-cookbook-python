@@ -9,6 +9,7 @@ from types import ModuleType
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 
 Worker = tuple[ModuleType, ModuleType, ModuleType, ModuleType]
 REQUEST = {
@@ -55,6 +56,37 @@ def test_a_retry_and_a_second_request_leave_one_report(worker_database: Worker) 
     assert {json.loads(result)["request_key"] for _status, result in jobs} == {
         REQUEST["request_key"]
     }
+
+
+def test_a_database_that_is_away_at_the_start_is_retried(
+    worker_database: Worker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data_tasks = worker_database[2]
+    start_job, calls = data_tasks._start_job, []
+
+    def away_for(attempts: int) -> None:
+        calls.clear()
+
+        def start(task_name: str) -> int:
+            calls.append(task_name)
+            if len(calls) <= attempts:
+                raise OperationalError("INSERT INTO cookbook_jobs", {}, Exception("no broker"))
+            return start_job(task_name)
+
+        monkeypatch.setattr(data_tasks, "_start_job", start)
+
+    task = data_tasks.generate_report_once
+    away_for(task.max_retries + 1)
+    given_up = task.apply(kwargs=REQUEST)
+    assert given_up.state == "FAILURE" and isinstance(given_up.result, OperationalError)
+    assert len(calls) == task.max_retries + 1
+    assert stored(worker_database) == ([], [])
+
+    away_for(1)
+    assert task.apply(kwargs=REQUEST).get()["created"]
+    reports, jobs = stored(worker_database)
+    assert len(reports) == 1
+    assert [status for status, _result in jobs] == ["SUCCESS"]
 
 
 def test_simultaneous_attempts_leave_one_report(worker_database: Worker) -> None:

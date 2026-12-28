@@ -132,9 +132,11 @@ def generate_report_once(
     """
     if not request_key:
         raise ValueError("request_key must not be empty")
-    job_id = _start_job("generate_report_once")
+    job_id: int | None = None
 
     try:
+        # Inside the try: a database that cannot be reached yet is a reason to retry too.
+        job_id = _start_job("generate_report_once")
         try:
             with session_scope() as session:
                 report = Report(report_name=report_name, content=json.dumps(aggregation))
@@ -153,10 +155,11 @@ def generate_report_once(
                 report_id, created = claimed.report_id, False
     except Exception as exc:
         details = {"request_key": request_key, "retries": self.request.retries}
-        if self.request.retries >= self.max_retries:
-            _fail_job(job_id, exc, **details)
+        last = self.request.retries >= self.max_retries
+        if job_id is not None:
+            _fail_job(job_id, exc, "FAILED" if last else "RETRY", **details)
+        if last:
             raise
-        _fail_job(job_id, exc, "RETRY", **details)
         raise self.retry(exc=exc)
 
     result = {"request_key": request_key, "report_id": report_id, "created": created}
