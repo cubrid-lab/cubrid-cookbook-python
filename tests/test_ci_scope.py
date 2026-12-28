@@ -121,9 +121,17 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(result["cqrs_cubrid"], ["11.2", "11.4"])
 
     def test_golden_example_starts_scoped_11_4_smoke(self) -> None:
-        result = scope("templates/batch-etl/02_analysis.py", "fundamentals/json/01_json.py")
+        result = scope("fundamentals/pandas/01_read_sql.py", "fundamentals/json/01_json.py")
         self.assertEqual(selected(result), {"smoke_114"})
-        self.assertEqual(result["verify_paths"], "fundamentals/json templates/batch-etl")
+        self.assertEqual(result["verify_paths"], "fundamentals/json fundamentals/pandas")
+
+    def test_batch_etl_runs_its_goldens_and_its_own_suite(self) -> None:
+        for path in ("05_rerun_date_range.py", "tests/test_overlapping_runs.py"):
+            with self.subTest(path=path):
+                result = scope(f"templates/batch-etl/{path}")
+                self.assertEqual(selected(result), {"smoke_114", "web"})
+                self.assertEqual(result["verify_paths"], "templates/batch-etl")
+                self.assertEqual(result["web_suites"], ["templates/batch-etl"])
 
     def test_compatibility_surface_adds_python_endpoints(self) -> None:
         result = scope("fundamentals/sqlalchemy/requirements.txt")
