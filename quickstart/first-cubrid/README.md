@@ -53,7 +53,7 @@ To connect, Python needs four facts about the server:
 - Python 3.11 or later: `python3 --version`.
 - `git`.
 
-The CUBRID 11.4 image is published for x86_64 (`linux/amd64`). On an Apple
+The CUBRID 11.2 image is published for x86_64 (`linux/amd64`). On an Apple
 Silicon Mac, Docker runs it under emulation; this tutorial was checked on
 Linux x86_64 only.
 
@@ -76,7 +76,7 @@ packages install here and nowhere else. If you open a new terminal later, run
 **Start the database and wait until it is ready.**
 
 ```bash
-CUBRID_VERSION=11.4 docker compose up -d
+docker compose up -d
 python scripts/wait_for_cubrid.py
 ```
 
