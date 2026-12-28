@@ -72,6 +72,7 @@ nav:
   - Reference:
       - Support matrix: support-matrix.md
   - Help:
+      - First-run problems: troubleshooting.md
       - Known issues: known-issues.md
       - "Ask a question": https://github.com/cubrid-lab/cubrid-cookbook-python/discussions
       - "Report a bug or request an example": https://github.com/cubrid-lab/cubrid-cookbook-python/issues/new/choose
@@ -93,6 +94,8 @@ nav:
           - "CUBRIDdb에서 pycubrid로 이전": ko/migration-cubriddb-to-pycubrid.md
           - "로컬 RAG 템플릿 (CUBRID + Qdrant + Ollama)": ko/template-rag.md
           - "FastAPI API 서비스 템플릿": ko/template-api-service-fastapi.md
+      - 도움말:
+          - "처음 실행할 때 생기는 문제": ko/troubleshooting.md
   - Project:
       - Changelog: changelog.md
 

@@ -93,7 +93,8 @@ CUBRID is ready: the in-container csql query passed.
 기다리다 시간이 초과되면 `docker compose logs cubrid`로 원인을 보세요.
 `docker compose up`이 33000 포트가 이미 쓰이고 있다고 하면, 다른 프로그램(대개 다른
 CUBRID 컨테이너)이 그 포트를 쓰고 있는 것이니 그 프로그램을 먼저 멈추세요.
-내가 만들지 않은 컨테이너나 볼륨은 지우지 마세요.
+내가 만들지 않은 컨테이너나 볼륨은 지우지 마세요. 여기까지 오면서 난 다른 오류는
+[처음 실행할 때 생기는 문제](troubleshooting.md)에 있습니다.
 
 다음으로 [첫 쿼리를 실행하세요](first-cubrid-first-query.md).
 

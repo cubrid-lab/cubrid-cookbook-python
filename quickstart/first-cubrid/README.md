@@ -98,7 +98,8 @@ for up to 30 seconds after the database answers; that is normal.
 If the wait times out, run `docker compose logs cubrid` to see why. If
 `docker compose up` reports that port 33000 is already in use, another
 program, often another CUBRID container, holds it: stop that program first.
-Do not delete containers or volumes you did not create.
+Do not delete containers or volumes you did not create. Other errors on the
+way here are in [first-run problems](../../TROUBLESHOOTING.md).
 
 Next: [run your first query](first-query.md).
 

@@ -166,7 +166,8 @@ folder of the one you are leaving.
   docker compose up -d --wait
   ```
 
-More fixes: the [CUBRID quirks and pitfalls](../../pitfalls/README.md) and the
+More fixes: [first-run problems](../../TROUBLESHOOTING.md), the
+[CUBRID quirks and pitfalls](../../pitfalls/README.md) and the
 [known issues](../../KNOWN_ISSUES.md).
 
 > **Local only.** The lab's `dba` account has no password, so the database

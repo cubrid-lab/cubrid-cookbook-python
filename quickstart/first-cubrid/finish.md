@@ -143,7 +143,8 @@ If you pressed Ctrl-C, or the terminal closed:
   changes nothing and will not drop it. Use a separate, disposable database for
   the tutorial.
 - If the database itself stopped, run `CUBRID_VERSION=11.4 docker compose up -d`
-  and `python scripts/wait_for_cubrid.py` again.
+  and `python scripts/wait_for_cubrid.py` again. If it does not come back, see
+  [first-run problems](../../TROUBLESHOOTING.md).
 
 ## Stop the lab
 

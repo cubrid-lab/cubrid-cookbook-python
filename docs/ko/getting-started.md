@@ -46,6 +46,9 @@ Docker 수명 주기 명령은 세 가지입니다.
 있지만(예: 별도 `COMPOSE_PROJECT_NAME`의 두 번째 실습 환경), 예제와 `make verify`는 실습 환경이
 `33000`에 있다고 가정합니다.
 
+이 단계나 다음 단계의 명령이 실패하면 [처음 실행할 때 생기는 문제](troubleshooting.md)에서
+찾아보세요.
+
 ### 2026년 10월 실습 환경 변경 전에 만든 실습 환경
 
 `docker-compose.yml`은 데이터베이스를 이름 있는 볼륨에 보관하고 호스트 `localhost`로
@@ -94,6 +97,8 @@ python3 scripts/wait_for_cubrid.py
 pip install pycubrid
 python fundamentals/pycubrid/01_connect.py
 ```
+
+오류가 나오면 [처음 실행할 때 생기는 문제](troubleshooting.md)를 보세요. 접속 오류는 그 페이지의 "Failed to connect to CUBRID broker"에 있습니다.
 
 기대 출력은 CI가 CUBRID 11.2와 11.4에서 검증합니다 — `fundamentals/pycubrid/expected/01_connect.expected`와 비교해 보세요. 여기서부터 `fundamentals/`가 CRUD, 트랜잭션, 파라미터화 쿼리, 컬렉션, LOB, 윈도우 함수를 안내합니다 — `expected/` 폴더가 있는 모든 디렉터리는 `make verify`로 검증됩니다.
 
@@ -160,5 +165,6 @@ make verify-goldens           # 골든 기반 모든 예제를 로컬 CUBRID에 
 | JDBC→Python 마이그레이션 | `migration/java-to-python/` |
 | CUBRIDdb→pycubrid 드라이버 이전 | `migration/cubriddb-to-pycubrid/` |
 | 성능 패턴 | `performance/` |
+| 처음 실행할 때 난 오류 해결 | `TROUBLESHOOTING.md` |
 | CUBRID의 알려진 특성 | `pitfalls/`, `KNOWN_ISSUES.md` |
 | 지원 버전 | `SUPPORT_MATRIX.md` |

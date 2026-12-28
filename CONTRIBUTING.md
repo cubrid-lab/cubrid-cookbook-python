@@ -1038,6 +1038,7 @@ by git. Korean pages under `docs/ko/` are authored there.
 | `README.md` | `catalog/` | Anyone: what is in this repository? | Keep; its start link already points to the landing. | — |
 | `docs/index.md` | site home | Anyone: what is this site, where do I start? | Keep; one "Start here" link to the landing, and the path table links `getting-started/`. | — / the landing |
 | `fundamentals/**/README.md`, `performance/`, `pitfalls/`, `templates/**` | `fundamentals*/`, `performance/`, `pitfalls/`, `template-*/` | User with a task | Keep as How-to guides. | any page |
+| `TROUBLESHOOTING.md`, `docs/ko/troubleshooting.md` | `troubleshooting/`, `ko/troubleshooting/` | Newcomer whose first command failed: what does this error mean? | One page for errors before the first query works, linked from the tutorial lessons and `GETTING_STARTED.md`. SQL behaviour stays in `KNOWN_ISSUES.md`. | the lesson that failed |
 | `SUPPORT_MATRIX.md`, `KNOWN_ISSUES.md` | `support-matrix/`, `known-issues/` | User looking up support or a known problem | Keep in Reference and Help (Help also links the issue forms and `SECURITY.md`). | any page |
 
 #### Writing a tutorial lesson

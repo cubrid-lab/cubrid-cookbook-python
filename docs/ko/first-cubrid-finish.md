@@ -142,7 +142,8 @@ Ctrl-C를 눌렀거나 터미널이 닫혔다면:
   출력되면 그 테이블은 다른 사람의 것입니다. 튜토리얼은 아무것도 바꾸지 않고, 그 테이블을 지우지도 않습니다.
   튜토리얼에는 별도의 일회용 데이터베이스를 사용하세요.
 - 데이터베이스 자체가 멈췄다면 `CUBRID_VERSION=11.4 docker compose up -d`와
-  `python scripts/wait_for_cubrid.py`를 다시 실행하세요.
+  `python scripts/wait_for_cubrid.py`를 다시 실행하세요. 그래도 살아나지 않으면
+  [처음 실행할 때 생기는 문제](troubleshooting.md)를 보세요.
 
 ## 실습 환경 멈추기
 

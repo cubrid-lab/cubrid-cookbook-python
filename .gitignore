@@ -71,6 +71,7 @@ docs/first-cubrid-finish.md
 docs/quickstart-fastapi.md
 docs/quickstart-sqlalchemy.md
 docs/support-matrix.md
+docs/troubleshooting.md
 docs/known-issues.md
 docs/changelog.md
 docs/fundamentals*.md
