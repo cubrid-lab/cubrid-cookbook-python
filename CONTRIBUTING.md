@@ -132,6 +132,22 @@ the grader or a task, keep every fixture's `expected.json` truthful and rerun
 `make agent-eval-check`. An offline or mocked result never counts as `make verify`
 or a live suite: report those as not run when you have no CUBRID.
 
+### Where a check on the tooling belongs
+
+One file owns each kind of check. Add a case there instead of a second copy elsewhere.
+
+| What is checked | Test file |
+| --- | --- |
+| What a Make target runs, golden comparison, the root Compose lab | `tests/test_make_commands.py` |
+| Which CI lanes a change selects, and that the CI gate requires them | `tests/test_ci_scope.py` |
+| Live results: when a run may pass, evidence, hidden credentials | `tests/test_live_gate.py` |
+| Offline runner results and `summary.json` | `tests/test_report_results.py` |
+| Rules for every workflow job: timeouts, permissions, checkout credentials, installs | `tests/test_workflow_*.py` |
+| Links, anchors, fences and commands in Markdown (shared with pycubrid) | `tests/test_check_docs_links.py` |
+
+Recipe suites under `templates/`, `quickstart/` and `performance/` test what a reader runs.
+They may look alike, but each covers its own copy of the code, so keep them.
+
 ### CHANGELOG sections
 
 `CHANGELOG.md` `###` headings use the standard list, in this order and only when
