@@ -321,18 +321,24 @@ class TestPerformanceBenchmarks:
     def test_connection_pooling_benchmark(self, live_db: LiveDB, sentinel_unchanged: None) -> None:
         output = _run_benchmark("connection-pooling", timeout=120)
         _match(output, r"^=== Connection Pooling Benchmark ===$")
-        for label in (r"No pooling \(NullPool\)", r"Pooled \(pool_size=5\)"):
+        for label in (
+            r"No pooling \(NullPool\)",
+            r"Reused engine \(NullPool\)",
+            r"Pooled \(pool_size=5\)",
+        ):
             match = _match(output, rf"^{label}:\s+{NUMBER}s total \({NUMBER}s per query\)$")
             _seconds(match.group(1))
             _seconds(match.group(2))
         _seconds(_match(output, rf"^Speedup factor:\s+{NUMBER}x$").group(1))
         match = _match(
             output,
-            r"^Connections opened:\s+NullPool (\d+), pooled (\d+) \((\d+) queries each\)$",
+            r"^Connections opened:\s+NullPool (\d+), reused engine (\d+), pooled (\d+) "
+            r"\((\d+) queries each\)$",
         )
-        no_pool, pooled, queries = (int(group) for group in match.groups())
+        no_pool, reused, pooled, queries = (int(group) for group in match.groups())
         assert queries == POOL_QUERIES, match.group(0)
         assert no_pool == POOL_QUERIES, "NullPool must open one connection per query"
+        assert reused == POOL_QUERIES, "NullPool on a reused engine must do the same"
         assert 1 <= pooled <= POOL_SIZE, "the pool must reuse its connections"
 
     def test_bulk_insert_preserves_existing_table(

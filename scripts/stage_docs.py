@@ -58,6 +58,7 @@ STAGE = [
     ("quickstart/5min-fastapi/README.md", "docs/quickstart-fastapi.md"),
     ("quickstart/5min-sqlalchemy/README.md", "docs/quickstart-sqlalchemy.md"),
     ("SUPPORT_MATRIX.md", "docs/support-matrix.md"),
+    ("TROUBLESHOOTING.md", "docs/troubleshooting.md"),
     ("KNOWN_ISSUES.md", "docs/known-issues.md"),
     ("CHANGELOG.md", "docs/changelog.md"),
     ("fundamentals/README.md", "docs/fundamentals.md"),
