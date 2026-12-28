@@ -219,6 +219,10 @@ when a row no longer matches the repository. Verification is split:
   for pull requests that touch them
   (fundamentals, migration, the SQLAlchemy quickstart, the first CUBRID tutorial, the batch-etl template, and
   the reserved-word DDL check behind `pitfalls/`).
+- The **batch-etl** template also has a live test for two overlapping runs of
+  `05_rerun_date_range.py` (`templates/batch-etl/tests`). It runs with the Flask and
+  FastAPI suites: on 11.4 when a pull request touches the template and on `main`,
+  and on 11.2 and 11.4 weekly.
 - The **Flask and FastAPI** recipes are covered by pytest suites that the smoke
   job runs against its live CUBRID container on **11.4** for every push to `main`
   and daily, and on **11.2 and 11.4** weekly and on manual runs. Pull requests that touch a Flask or
@@ -312,7 +316,7 @@ when a row no longer matches the repository. Verification is split:
 | CUBRIDdb-to-pycubrid migration | 4 | `make verify` (CI, 11.2 + 11.4) |
 | SQLAlchemy quickstart | 1 | `make verify` (CI, 11.2 + 11.4) |
 | First CUBRID tutorial | 4 | `make verify` (CI, 11.2 + 11.4) |
-| Pandas batch-etl template | 5 | `make verify` (CI, 11.2 + 11.4) |
+| Pandas batch-etl template | 6 | `make verify` (CI, 11.2 + 11.4) |
 | Pitfalls: reserved-word DDL | 1 | `make verify` (CI, 11.2 + 11.4) |
 | Flask templates | 11 | pytest (CI on `main` + daily 11.4; weekly 11.2 + 11.4) |
 | FastAPI templates | 12 | pytest (CI on `main` + daily 11.4; weekly 11.2 + 11.4) |
@@ -322,7 +326,7 @@ when a row no longer matches the repository. Verification is split:
 | Django template | 1 | Django HTTP + SQLAlchemy bridge: live pytest (PR CI 11.4 when touched; `main` + daily 11.4, weekly 11.2 + 11.4); no native Django ORM |
 | Celery async-worker template | 1 | database tasks: live pytest (PR CI 11.4 when touched; `main` + daily 11.4, weekly 11.2 + 11.4); broker/worker manual |
 | Local RAG template | 1 | offline pytest (`make test`, PR CI); full CUBRID 11.4 + Qdrant + Ollama stack run manually, not in CI |
-| **Total** | **106** | 69 golden-backed via `make verify` on 11.2 + 11.4; Flask, FastAPI, Streamlit and Django bridge pytest suites in CI; async-worker database tasks and AI agent suite live-tested; Celery broker/worker, native Django ORM and the RAG template's AI services are not covered |
+| **Total** | **107** | 70 golden-backed via `make verify` on 11.2 + 11.4; Flask, FastAPI, Streamlit and Django bridge pytest suites in CI; async-worker database tasks and AI agent suite live-tested; Celery broker/worker, native Django ORM and the RAG template's AI services are not covered |
 
 ## Known Limitations by Version
 
