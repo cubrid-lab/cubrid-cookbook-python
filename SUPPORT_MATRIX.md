@@ -230,6 +230,10 @@ when a row no longer matches the repository. Verification is split:
   not validated. Recipe 10 has its own CQRS job.
   Each suite's `conftest.py` reads `CUBRID_TEST_URL`; without it the suites fall
   back to SQLite for local runs.
+- The **n8n workflow** for the FastAPI template (`recipes/13-n8n-workflow`) is a
+  configuration file, so it is not in the recipe count. `make test` checks the file
+  offline. No lane runs n8n: it was run by hand with n8n 3.7.6 on CUBRID 11.2
+  (2026-12-28).
 - The **Streamlit** recipes are covered by `templates/dashboard/tests/test_dashboard.py`
   (`AppTest`-based: seeded table viewer rows, non-empty KPI metrics, and a
   filter that changes the rendered row count). On pushes to `main`, daily, weekly

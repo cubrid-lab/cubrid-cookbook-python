@@ -81,6 +81,12 @@ app/
 - `PUT /items/{item_id}` → update item
 - `DELETE /items/{item_id}` → delete item
 
+## Call the API from n8n
+
+[`recipes/13-n8n-workflow/`](recipes/13-n8n-workflow/README.md) has an n8n workflow
+that creates an item, reads it back, lists items and shows a rejected request. n8n
+runs in its own container beside this template; nothing here depends on it.
+
 ## Configuration
 
 Environment variables (see `.env.example`):
@@ -110,6 +116,6 @@ Additional settings in `app/config.py`:
 - Do not add `index=True` to primary key columns: CUBRID rejects a second index
   on columns a primary key or `UNIQUE` constraint already indexes, so
   `create_all()` fails at startup.
-- Each recipe under `recipes/` ships a test suite that runs against live CUBRID
+- Each Python recipe under `recipes/` ships a test suite that runs against live CUBRID
   when `CUBRID_TEST_URL` is set and falls back to in-memory SQLite otherwise.
   See the Test section of each recipe's README.

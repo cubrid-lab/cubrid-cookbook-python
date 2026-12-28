@@ -97,6 +97,10 @@ app/
 - `PUT /items/{item_id}` → 항목 수정
 - `DELETE /items/{item_id}` → 항목 삭제
 
+## n8n에서 API 호출하기
+
+[`recipes/13-n8n-workflow/`](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/templates/api-service-fastapi/recipes/13-n8n-workflow/README.md)(영문)에 가져오기용 n8n 워크플로가 있습니다. 항목을 만들고, 다시 읽고, 목록을 조회하고, 거절되는 요청도 한 번 보여 줍니다. n8n은 이 템플릿 옆에서 별도 컨테이너로 실행하며, 템플릿은 n8n에 의존하지 않습니다.
+
 ## 환경 설정
 
 환경 변수(`.env.example` 참고):
@@ -123,7 +127,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-- `recipes/` 아래 각 레시피는 `CUBRID_TEST_URL`이 설정되면 실제 CUBRID에서, 설정되지 않으면 인메모리 SQLite에서 실행되는 테스트 스위트를 포함합니다.
+- `recipes/` 아래 각 Python 레시피는 `CUBRID_TEST_URL`이 설정되면 실제 CUBRID에서, 설정되지 않으면 인메모리 SQLite에서 실행되는 테스트 스위트를 포함합니다.
 
 ## 관련 문서
 
