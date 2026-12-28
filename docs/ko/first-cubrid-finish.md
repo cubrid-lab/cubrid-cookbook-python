@@ -141,7 +141,7 @@ Ctrl-C를 눌렀거나 터미널이 닫혔다면:
 - `A table named cookbook_first_cubrid_notes already exists and was not created by this tutorial.`이
   출력되면 그 테이블은 다른 사람의 것입니다. 튜토리얼은 아무것도 바꾸지 않고, 그 테이블을 지우지도 않습니다.
   튜토리얼에는 별도의 일회용 데이터베이스를 사용하세요.
-- 데이터베이스 자체가 멈췄다면 `CUBRID_VERSION=11.4 docker compose up -d`와
+- 데이터베이스 자체가 멈췄다면 `docker compose up -d`와
   `python scripts/wait_for_cubrid.py`를 다시 실행하세요.
 
 ## 실습 환경 멈추기
@@ -151,7 +151,7 @@ Ctrl-C를 눌렀거나 터미널이 닫혔다면:
 | 명령 | 컨테이너 | 데이터 |
 |------|----------|--------|
 | `docker compose stop` | 멈춤. `docker compose start`로 다시 시작 | 남음 |
-| `docker compose down` | 삭제 | 실습 환경의 Docker 볼륨에 남음. 다음 `CUBRID_VERSION=11.4 docker compose up -d`에서 되살아남 |
+| `docker compose down` | 삭제 | 실습 환경의 Docker 볼륨에 남음. 다음 `docker compose up -d`에서 되살아남 |
 | `docker compose down -v` | 삭제 | `testdb`까지 포함해 **삭제** |
 
 `docker compose down -v`는 `docker-compose.yml`에 이름이 적힌 이 실습 환경의 볼륨만
