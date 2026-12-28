@@ -23,6 +23,7 @@ The template uses `cookbook_` table names and includes defensive checks for miss
    python 02_analysis.py
    python 03_write_data.py
    python 04_etl_pipeline.py
+   python 05_rerun_date_range.py
    ```
 
 3. Review terminal output and verify generated tables in CUBRID.
@@ -35,6 +36,7 @@ The template uses `cookbook_` table names and includes defensive checks for miss
 02_analysis.py      # Performs descriptive stats, groupby, pivot, and date-based analysis
 03_write_data.py    # Demonstrates to_sql replace/append/chunked writes
 04_etl_pipeline.py  # Runs extract-transform-load into cleaned and summary tables
+05_rerun_date_range.py  # Publishes daily totals for a date range; safe to rerun
 requirements.txt    # pandas, SQLAlchemy, CUBRID driver/dialect, matplotlib
 ```
 
@@ -42,7 +44,7 @@ requirements.txt    # pandas, SQLAlchemy, CUBRID driver/dialect, matplotlib
 
 All scripts define database configuration in-module:
 
-- `DATABASE_URL` (current default: `cubrid+pycubrid://dba@localhost:33000/testdb`)
+- `DATABASE_URL` (current default: `cubrid+pycubrid://dba@localhost:33000/testdb`; `05_rerun_date_range.py` reads it from the environment)
 
 Main table names used by the template:
 
@@ -50,6 +52,7 @@ Main table names used by the template:
 - Write demo target: `cookbook_sales_write_demo`
 - ETL cleaned output: `cookbook_sales_cleaned`
 - ETL summary output: `cookbook_sales_summary`
+- Daily totals output: `cookbook_etl_daily_totals` (its sample source is `cookbook_etl_orders`)
 
 If your environment differs, update `DATABASE_URL` values consistently across all files.
 
@@ -60,3 +63,49 @@ If your environment differs, update `DATABASE_URL` values consistently across al
 - `02_analysis.py`: prints dataset overview and analytics summaries.
 - `03_write_data.py`: writes demo outputs into `cookbook_sales_write_demo`.
 - `04_etl_pipeline.py`: creates cleaned/aggregated ETL output tables (`cookbook_sales_cleaned` and `cookbook_sales_summary`) for downstream reporting. Reruns replace both output tables atomically within a single database transaction (`engine.begin()`), so a failure during either write rolls back both tables and leaves the previous outputs intact.
+- `05_rerun_date_range.py`: shows a first run, the same run again and a run after a correction on its own sample, prints the stored rows after each step and removes both tables.
+
+## Rerun a Date Range
+
+The pipeline above rebuilds its output from the whole source. For a table that
+keeps growing, publish one period at a time instead. `05_rerun_date_range.py`
+reads one date range, adds it up per day and replaces exactly those days in
+`cookbook_etl_daily_totals`:
+
+- the same range again gives the same rows
+- a corrected price or a deleted order in the range replaces the old total; a day
+  without orders disappears
+- days outside the range stay as they are
+
+The delete and the insert share one transaction. If the insert fails, the old
+rows are still there.
+
+### Use Your Own Table
+
+The job needs two columns of your table or view, a date and an amount. It only
+reads the source, so give it an account that can do nothing else. As `dba`:
+
+```sql
+CREATE USER etl_reader PASSWORD 'choose-a-password';
+GRANT SELECT ON shop_orders TO etl_reader;
+```
+
+`DATABASE_URL` is the account that owns the output table; the job creates that
+table on the first run.
+
+```bash
+export DATABASE_URL='cubrid+pycubrid://dba@localhost:33000/testdb'
+export ETL_SOURCE_URL='cubrid+pycubrid://etl_reader:choose-a-password@localhost:33000/testdb'
+export ETL_SOURCE_TABLE=dba.shop_orders
+export ETL_DATE_COLUMN=ordered_at
+export ETL_AMOUNT_COLUMN=price
+python 05_rerun_date_range.py --from 2026-01-01 --to 2026-01-31
+```
+
+On CUBRID 10.2 and 11.0 write the table name without its owner.
+
+What it does not do: it does not notice corrections by itself, so rerun the
+period that changed. The source is read before the output transaction starts, so
+an order that arrives in between waits for the next run. Two runs of the same
+range at the same time do not mix: the second waits for the first, or fails and
+changes nothing.
