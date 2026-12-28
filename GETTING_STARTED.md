@@ -45,6 +45,9 @@ The broker listens on `127.0.0.1` only. `CUBRID_TEST_PORT=<port>` publishes it o
 another host port, for example for a second lab under its own
 `COMPOSE_PROJECT_NAME`, but the examples and `make verify` expect the lab on `33000`.
 
+If a command in this step or the next one fails, look it up in
+[first-run problems](TROUBLESHOOTING.md).
+
 ### A lab created before the October 2026 lab changes
 
 `docker-compose.yml` keeps the database in named volumes and registers it for
@@ -96,6 +99,8 @@ When your data is back, `docker volume rm "$OLD"` removes the old copy.
 pip install pycubrid
 python fundamentals/pycubrid/01_connect.py
 ```
+
+If this prints an error instead, see [Failed to connect to CUBRID broker](TROUBLESHOOTING.md#failed-to-connect-to-cubrid-broker) and the other [first-run problems](TROUBLESHOOTING.md).
 
 The expected output is checked by CI on CUBRID 11.2 and 11.4 — compare against `fundamentals/pycubrid/expected/01_connect.expected`. From here, `fundamentals/` walks through CRUD, transactions, parameterized queries, collections, LOBs, and window functions — every directory with an `expected/` folder is verified by `make verify`.
 
@@ -165,5 +170,6 @@ make verify-goldens           # runs every golden-backed example against your lo
 | JDBC-to-Python migration | `migration/java-to-python/` |
 | CUBRIDdb-to-pycubrid driver migration | `migration/cubriddb-to-pycubrid/` |
 | Performance patterns | `performance/` |
+| Fix an error on the first run | `TROUBLESHOOTING.md` |
 | Known CUBRID quirks | `pitfalls/`, `KNOWN_ISSUES.md` |
 | Supported versions | `SUPPORT_MATRIX.md` |

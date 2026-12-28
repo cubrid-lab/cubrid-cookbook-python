@@ -32,7 +32,7 @@ Reduction                —            75%         81%
 
 Our [benchmark results](../../performance/) show pycubrid performs well after recent optimizations:
 
-- **Connection**: a query on a fresh connection took ~5.9 ms vs ~0.8 ms pooled (pycubrid 1.10.0, 2026-10-09)
+- **Connection**: a query on a fresh engine and connection took ~5.9 ms vs ~0.8 ms pooled (pycubrid 1.10.0, 2026-10-09)
 - **Single INSERT + COMMIT**: ~36 ms per row (pycubrid 1.10.0, 2026-10-09)
 
 > Per-row COMMIT ran at ~28 rows/s vs ~1,279 rows/s with a COMMIT every 500 rows (pycubrid 1.10.0). Batch your writes!

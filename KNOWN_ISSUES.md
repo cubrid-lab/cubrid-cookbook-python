@@ -3,6 +3,8 @@
 This document lists known CUBRID server-level limitations that affect Python cookbook examples.
 Workarounds are provided at the Python driver level where possible.
 
+If the lab does not start or the first script cannot connect, see [first-run problems](TROUBLESHOOTING.md) instead.
+
 ## 1. CARDINALITY() Function Not Working
 
 **Status**: Server bug (CUBRID 11.x)  

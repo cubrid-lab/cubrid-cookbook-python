@@ -50,6 +50,7 @@ SUITES: tuple[tuple[str, ...], ...] = (
     ("python", "-m", "pytest", "tests/test_pool_retry_recipe.py", "-q"),
     ("python", "-m", "pytest", "tests/test_cursor_memory_recipe.py", "-q"),
     ("python", "-m", "pytest", "tests/test_bulk_insert_benchmark.py", "-q"),
+    ("python", "-m", "pytest", "tests/test_connection_pooling_benchmark.py", "-q"),
     ("python", "-m", "pytest", "tests/test_serial_order_recipe.py", "-q"),
     ("python", "-m", "pytest", "tests/test_merge_upsert.py", "-q"),
     ("python", "-m", "pytest", "tests/test_enum_type_recipe.py", "-q"),
@@ -87,6 +88,7 @@ SUITES: tuple[tuple[str, ...], ...] = (
     _unittest("test_table_prefix.py"),
     _unittest("test_quickstart_config.py"),
     _unittest("test_quickstart_cleanup.py"),
+    _unittest("test_n8n_workflow.py"),
     _unittest("test_live_gate.py"),
     _unittest("test_report_results.py"),
     # Before/after checks for scripts/normalize_output.sh (also `make test-normalize`).

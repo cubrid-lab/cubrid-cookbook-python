@@ -45,7 +45,7 @@ Reduction                —            75%         81%
 
 [벤치마크 결과](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/performance)에 따르면 최근 최적화 이후 `pycubrid`는 다음과 같은 성능을 보입니다.
 
-- **연결**: 새 연결 쿼리 약 5.9 ms vs 풀링 약 0.8 ms (`pycubrid 1.10.0`, 2026-10-09)
+- **연결**: 새 엔진과 새 연결로 실행한 쿼리 약 5.9 ms vs 풀링 약 0.8 ms (`pycubrid 1.10.0`, 2026-10-09)
 - **단건 INSERT + COMMIT**: 행당 약 36 ms (`pycubrid 1.10.0`, 2026-10-09)
 
 > 행마다 `COMMIT`하면 약 28 rows/s, 500행마다 `COMMIT`하면 약 1,279 rows/s입니다(`pycubrid 1.10.0`). 쓰기 작업은 배치로 묶어 커밋하세요.
