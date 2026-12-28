@@ -81,6 +81,13 @@ app/
 - `PUT /items/{item_id}` → update item
 - `DELETE /items/{item_id}` → delete item
 
+## Call the API from n8n
+
+[`recipes/13-n8n-workflow/`](recipes/13-n8n-workflow/README.md) has an n8n workflow
+that creates an item, reads it back, lists items and shows a rejected request. n8n
+runs in its own container beside this template; nothing here depends on it. Unlike the
+Python recipes it has no test suite of its own.
+
 ## Configuration
 
 Environment variables (see `.env.example`):

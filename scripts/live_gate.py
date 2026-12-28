@@ -18,8 +18,8 @@ Lanes, in the order ``all`` runs them:
 - quickstart: FastAPI quickstart ``/health`` and CRUD (#420).
 - performance: Java -> Python migration goldens and the fetch/bulk/pooling
   benchmarks (#423).
-- web: Flask recipe suites, FastAPI recipe suites and the root FastAPI
-  template's SQLite startup test (``/health``; startup only, not live evidence).
+- web: Flask recipe suites, FastAPI recipe suites, the batch ETL suite and the root
+  FastAPI template's SQLite startup test (``/health``; startup only, not live evidence).
 - django-celery: Django/SQLAlchemy bridge and async-worker suites. Celery tasks
   run directly (``.run()`` / eager ``.apply()``) without Redis or a worker.
 - ai-agent: AI agent state, MCP and RAG scripts, run twice (#422).
@@ -141,13 +141,19 @@ MANIFEST: dict[str, dict[str, Any]] = {
         ],
     },
     "web": {
-        "title": "Flask and FastAPI templates on live CUBRID",
+        "title": "Flask, FastAPI and batch ETL templates on live CUBRID",
         "suites": [
             {"glob": "templates/flask/*/tests", "database": "live", "live_header": True},
             {
                 "glob": "templates/api-service-fastapi/recipes/*/tests",
                 "database": "live",
                 "live_header": True,
+            },
+            {
+                "glob": "templates/batch-etl/tests",
+                "database": "live",
+                "note": "Two overlapping runs of 05_rerun_date_range.py; the goldens lane "
+                "runs the scripts themselves.",
             },
             {
                 "glob": "templates/api-service-fastapi/tests",

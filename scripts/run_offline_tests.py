@@ -88,6 +88,7 @@ SUITES: tuple[tuple[str, ...], ...] = (
     _unittest("test_foreign_database_urls.py"),
     _unittest("test_quickstart_config.py"),
     _unittest("test_quickstart_cleanup.py"),
+    _unittest("test_n8n_workflow.py"),
     _unittest("test_live_gate.py"),
     _unittest("test_report_results.py"),
     # Before/after checks for scripts/normalize_output.sh (also `make test-normalize`).

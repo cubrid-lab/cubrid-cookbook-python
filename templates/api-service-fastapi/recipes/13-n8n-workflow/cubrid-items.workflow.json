@@ -1,0 +1,343 @@
+{
+  "id": "cookbookCubridApi",
+  "name": "CUBRID items through the FastAPI template",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "run-manually",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "base-url",
+              "name": "baseUrl",
+              "value": "http://api:8000",
+              "type": "string"
+            },
+            {
+              "id": "category-name",
+              "name": "categoryName",
+              "value": "n8n-demo-category",
+              "type": "string"
+            },
+            {
+              "id": "item-name",
+              "name": "itemName",
+              "value": "n8n-demo-item",
+              "type": "string"
+            },
+            {
+              "id": "list-limit",
+              "name": "listLimit",
+              "value": 5,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "settings",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.baseUrl }}/health",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "check-api-health",
+      "name": "Check API health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.baseUrl }}/categories",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { name: $('Settings').first().json.categoryName, val: 'created by n8n' } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "create-category",
+      "name": "Create category",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.baseUrl }}/items",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { name: $('Settings').first().json.itemName, val: 'created by n8n', cnt: 3, category_id: $('Create category').first().json.id } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "create-item",
+      "name": "Create item",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.baseUrl }}/items/{{ $('Create item').first().json.id }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "read-item-back",
+      "name": "Read item back",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.baseUrl }}/items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "skip",
+              "value": "0"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $('Settings').first().json.listLimit }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "list-items",
+      "name": "List items",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.baseUrl }}/items",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { name: $('Settings').first().json.itemName, val: 'created by n8n', cnt: 3, category_id: $('Create category').first().json.id } }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "create-the-same-item-again",
+      "name": "Create the same item again",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "notes": "Expected to fail: the API answers 409 because item names are unique. Never Error is on, so the workflow shows the answer and goes on."
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "={{ $('Settings').first().json.baseUrl }}/items/{{ $('Create item').first().json.id }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "delete-item",
+      "name": "Delete item",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "={{ $('Settings').first().json.baseUrl }}/categories/{{ $('Create category').first().json.id }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "delete-category",
+      "name": "Delete category",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Check API health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check API health": {
+      "main": [
+        [
+          {
+            "node": "Create category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create category": {
+      "main": [
+        [
+          {
+            "node": "Create item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create item": {
+      "main": [
+        [
+          {
+            "node": "Read item back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read item back": {
+      "main": [
+        [
+          {
+            "node": "List items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List items": {
+      "main": [
+        [
+          {
+            "node": "Create the same item again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the same item again": {
+      "main": [
+        [
+          {
+            "node": "Delete item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete item": {
+      "main": [
+        [
+          {
+            "node": "Delete category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

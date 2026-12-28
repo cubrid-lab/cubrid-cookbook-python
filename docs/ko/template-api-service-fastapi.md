@@ -97,6 +97,10 @@ app/
 - `PUT /items/{item_id}` → 항목 수정
 - `DELETE /items/{item_id}` → 항목 삭제
 
+## n8n에서 API 호출하기
+
+[`recipes/13-n8n-workflow/`](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/templates/api-service-fastapi/recipes/13-n8n-workflow/README.md)(영문)에 가져오기용 n8n 워크플로가 있습니다. 항목을 만들고, 다시 읽고, 목록을 조회하고, 거절되는 요청도 한 번 보여 줍니다. n8n은 이 템플릿 옆에서 별도 컨테이너로 실행하며, 템플릿은 n8n에 의존하지 않습니다. Python 레시피와 달리 자체 테스트 스위트는 없습니다.
+
 ## 환경 설정
 
 환경 변수(`.env.example` 참고):

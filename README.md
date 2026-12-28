@@ -109,7 +109,7 @@ Copy-and-customize starting points for real applications:
 
 | Template | Use Case |
 |----------|----------|
-| [`api-service-fastapi/`](templates/api-service-fastapi/) | REST API with FastAPI, SQLAlchemy, Docker (12 recipes) |
+| [`api-service-fastapi/`](templates/api-service-fastapi/) | REST API with FastAPI, SQLAlchemy, Docker (12 recipes), and an [n8n workflow](templates/api-service-fastapi/recipes/13-n8n-workflow/) that calls it |
 | [`flask/`](templates/flask/) | Flask + Flask-SQLAlchemy patterns (11 recipes) |
 | [`django/`](templates/django/) | Django request handling with a live-tested SQLAlchemy/CUBRID bridge (not native Django ORM) |
 | [`async-worker/`](templates/async-worker/) | Background task processing with Celery |

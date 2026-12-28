@@ -77,8 +77,10 @@ CQRS_ROOT = "templates/api-service-fastapi/recipes/10-cqrs-event-sourcing"
 FASTAPI_ROOT = "templates/api-service-fastapi"
 # Flask/FastAPI suite roots (#227): a directory with its own requirements.txt and
 # tests/, run in a fresh venv each by ci.yml's pytest-suites job. Recipe 10 has
-# its own pinned CQRS job and is never a web suite.
-WEB_SUITE_GLOBS = ("templates/flask/*", f"{FASTAPI_ROOT}/recipes/*")
+# its own pinned CQRS job and is never a web suite. The batch ETL template has the
+# same shape, so its suite runs in the same job.
+BATCH_ETL_ROOT = "templates/batch-etl"
+WEB_SUITE_GLOBS = ("templates/flask/*", f"{FASTAPI_ROOT}/recipes/*", BATCH_ETL_ROOT)
 # Stand-ins for every web suite, added on top of the changed recipes when a
 # shared Flask/FastAPI file (for example templates/flask/requirements.txt),
 # shared live infrastructure, the CI policy or an unknown path changes, or when
@@ -90,7 +92,7 @@ REPRESENTATIVE_WEB_SUITES = (
     "templates/flask/01-basic-crud",
 )
 # Cap on changed recipe roots per pull request (representatives not counted).
-# A suite takes about 11 s, so the cap covers every discovered suite (23 today);
+# A suite takes about 11 s, so the cap covers every discovered suite (24 today);
 # tests/test_ci_scope.py fails when web_suite_roots() outgrows it, so in
 # practice no changed recipe is skipped. web_suites_skipped stays as the
 # fail-safe report if that ever happens.
@@ -162,7 +164,7 @@ COMPAT = ("fundamentals/pycubrid/*", "fundamentals/sqlalchemy/*")
 # Recipe families with their own live pytest job (CQRS is matched first).
 FAMILIES = (
     ("cqrs", (f"{CQRS_ROOT}/*",)),
-    ("web", ("templates/flask/*", "templates/api-service-fastapi/*")),
+    ("web", ("templates/flask/*", "templates/api-service-fastapi/*", f"{BATCH_ETL_ROOT}/*")),
     ("dashboard", ("templates/dashboard/*",)),
     ("async_worker", ("templates/async-worker/*",)),
     ("django", ("templates/django/*",)),
@@ -219,7 +221,7 @@ def example_roots(root: Path) -> list[str]:
 
 
 def web_suite_roots(root: Path) -> list[str]:
-    """Flask/FastAPI directories owning ``requirements.txt`` and ``tests/`` (#227)."""
+    """Flask, FastAPI and batch ETL directories owning ``requirements.txt`` and ``tests/``."""
     candidates = [root / FASTAPI_ROOT]
     for pattern in WEB_SUITE_GLOBS:
         candidates.extend(root.glob(pattern))

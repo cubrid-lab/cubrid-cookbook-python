@@ -132,6 +132,22 @@ the grader or a task, keep every fixture's `expected.json` truthful and rerun
 `make agent-eval-check`. An offline or mocked result never counts as `make verify`
 or a live suite: report those as not run when you have no CUBRID.
 
+### Where a check on the tooling belongs
+
+One file owns each kind of check. Add a case there instead of a second copy elsewhere.
+
+| What is checked | Test file |
+| --- | --- |
+| What a Make target runs, golden comparison, the root Compose lab | `tests/test_make_commands.py` |
+| Which CI lanes a change selects, and that the CI gate requires them | `tests/test_ci_scope.py` |
+| Live results: when a run may pass, evidence, hidden credentials | `tests/test_live_gate.py` |
+| Offline runner results and `summary.json` | `tests/test_report_results.py` |
+| Rules for every workflow job: timeouts, permissions, checkout credentials, installs | `tests/test_workflow_*.py` |
+| Links, anchors, fences and commands in Markdown (shared with pycubrid) | `tests/test_check_docs_links.py` |
+
+Recipe suites under `templates/`, `quickstart/` and `performance/` test what a reader runs.
+They may look alike, but each covers its own copy of the code, so keep them.
+
 ### CHANGELOG sections
 
 `CHANGELOG.md` `###` headings use the standard list, in this order and only when
@@ -311,7 +327,7 @@ the database and runs `verify-goldens`.
 | goldens (`verify-goldens`) | every `expected/*.expected` golden, see [Golden Verification](#golden-verification) | the `make docker-up` database |
 | `verify-quickstart` | `quickstart/5min-fastapi/tests/test_live.py`: `/health` and CRUD (#420) | the `make docker-up` database (the app connects to port 33000 and `testdb` only); it keeps its own `cookbook_quickstart_items` table |
 | `verify-performance` | `performance/tests/test_benchmarks.py`: the five migration goldens and the three benchmarks (#423), see [Performance and migration lane](#performance-and-migration-lane) | the `make docker-up` database (the scripts hard-code it) |
-| `verify-web` | `templates/flask/*/tests`, `templates/api-service-fastapi/recipes/*/tests`; `templates/api-service-fastapi/tests` (root template startup and `/health`) | `CUBRID_TEST_URL`; the root template test uses SQLite by design and is reported as startup-only, not live evidence or quickstart coverage |
+| `verify-web` | `templates/flask/*/tests`, `templates/api-service-fastapi/recipes/*/tests`, `templates/batch-etl/tests`; `templates/api-service-fastapi/tests` (root template startup and `/health`) | `CUBRID_TEST_URL`; the root template test uses SQLite by design and is reported as startup-only, not live evidence or quickstart coverage |
 | `verify-django-celery` | `templates/django/tests`, `templates/async-worker/tests` | `CUBRID_TEST_URL`; Celery tasks run directly (`.run()` / eager `.apply()`), without Redis or a worker |
 | `verify-ai-agent` | `templates/ai-agent/tests/test_live.py`: agent state, MCP tools and RAG, each script run twice (#422) | `CUBRID_TEST_URL` |
 | `verify-dashboard` | `templates/dashboard/tests` | `CUBRID_DASHBOARD_TEST_URL`: the suite drops and recreates its FK-linked tables |
@@ -371,7 +387,8 @@ unexpectedly skipped lane, or a failed classification, fails the gate.
   secret or trigger.
 - The Flask/FastAPI lane (#227) runs the `tests/` suite of each changed recipe
   root (`ci_scope.web_suites`: a `templates/flask/` or
-  `templates/api-service-fastapi/recipes/` recipe, or the root FastAPI app), each
+  `templates/api-service-fastapi/recipes/` recipe, the root FastAPI app or
+  `templates/batch-etl`), each
   in a fresh venv with only its own `requirements.txt` and its own pytest
   process, against one CUBRID 11.4 container. Shared Flask/FastAPI files (for
   example `templates/flask/requirements.txt`), fan-out paths and unknown paths
@@ -380,7 +397,7 @@ unexpectedly skipped lane, or a failed classification, fails the gate.
   The representatives run on top of the changed recipes and never count toward
   the cap: at most `MAX_WEB_SUITES` (25) changed recipe roots run per pull
   request. A suite takes about 11 s, so the cap covers every suite in the
-  repository (23 today; `tests/test_ci_scope.py` fails when a new recipe
+  repository (24 today; `tests/test_ci_scope.py` fails when a new recipe
   outgrows it), and a grouped Dependabot bump runs every suite it touches.
   Should changed roots ever exceed the cap, the first 25 by name and the
   representatives run, and the rest (`ci_scope.web_suites_skipped`) get a
