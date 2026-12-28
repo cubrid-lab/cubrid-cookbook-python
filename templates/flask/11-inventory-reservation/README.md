@@ -45,6 +45,7 @@ class InventoryItem(db.Model):
     id = db.Column("stock_no", db.Integer, primary_key=True)
     sku = db.Column("product_code", db.String(64), nullable=False, unique=True)
     on_hand_qty = db.Column("on_hand", db.Integer, nullable=False)
+    # keep the other columns: name, reserved_qty, committed_qty, version, created_at, updated_at
 ```
 
 Point the foreign key of `StockReservation.item_id` at the new name too, here
@@ -54,6 +55,11 @@ Point the foreign key of `StockReservation.item_id` at the new name too, here
   `NOT NULL` with 0, 0 and 1 for the rows you have. With a `NULL` quantity no
   reservation succeeds, and a `NULL` version no longer shows that another request
   changed the row.
+- The model also reads `name`, `created_at` and `updated_at`. If your table does not
+  have them, every request that reads a product fails with 500. Delete the
+  `created_at` and `updated_at` lines from the `InventoryItem` model; `app.py` does
+  not use them. Without a `name`, also delete it from the model, `_item_view()` and
+  `create_item()`.
 - `on_hand_qty` never changes in this recipe. When goods leave the warehouse,
   lower `on_hand_qty` and `committed_qty` together, in one `UPDATE` that also
   raises `version`.
