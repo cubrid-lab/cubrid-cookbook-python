@@ -339,16 +339,13 @@ class FloorLaneTests(unittest.TestCase):
         for event in ("schedule", "workflow_dispatch"):
             self.assertTrue(ci_scope.classify(event, [], roots)["floors"])
 
-    def test_ci_job_runs_the_lane_on_one_cubrid_and_is_gated(self) -> None:
+    def test_ci_job_runs_the_lane_on_one_cubrid(self) -> None:
+        # The gate, the timeout and the checkout credentials are checked for every job in
+        # test_ci_scope.py, test_workflow_timeouts.py and test_workflow_permissions.py.
         job = CI.split("\n  driver-floors:\n", 1)[1].split("\n  # ", 1)[0]
         self.assertIn("if: needs.classify.outputs.floors == 'true'", job)
         self.assertIn("run: python scripts/driver_floors.py run", job)
         self.assertEqual(re.findall(r"image: (cubrid/cubrid:\S+)", job), ["cubrid/cubrid:11.4"])
-        self.assertIn("persist-credentials: false", job)
-        self.assertRegex(job, r"timeout-minutes: \d+")
-        gate = CI.split("  ci-gate:\n", 1)[1]
-        self.assertIn("driver-floors", gate.split("needs: [", 1)[1].split("]", 1)[0])
-        self.assertIn("W_DRIVER_FLOORS: ${{ needs.classify.outputs.floors }}", gate)
 
 
 def load_tests(loader, tests, pattern):
