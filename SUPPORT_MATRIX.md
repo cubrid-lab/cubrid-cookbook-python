@@ -230,10 +230,6 @@ when a row no longer matches the repository. Verification is split:
   not validated. Recipe 10 has its own CQRS job.
   Each suite's `conftest.py` reads `CUBRID_TEST_URL`; without it the suites fall
   back to SQLite for local runs.
-- The **n8n workflow** for the FastAPI template (`recipes/13-n8n-workflow`) is a
-  configuration file, so it is not in the recipe count. `make test` checks the file
-  offline. No lane runs n8n: it was run by hand with n8n 3.7.6 on CUBRID 11.2
-  (2026-12-28).
 - The **Streamlit** recipes are covered by `templates/dashboard/tests/test_dashboard.py`
   (`AppTest`-based: seeded table viewer rows, non-empty KPI metrics, and a
   filter that changes the rendered row count). On pushes to `main`, daily, weekly
@@ -255,6 +251,10 @@ when a row no longer matches the repository. Verification is split:
   daily, and on **11.2 and 11.4** weekly, on manual runs and in release verification, and a pull request that changes the
   quickstart (other than Markdown) runs `make verify-quickstart` in the CUBRID
   11.4 smoke lane.
+- The **n8n workflow** for the FastAPI template (`recipes/13-n8n-workflow`) is a
+  configuration file, so it is not in the recipe count. `make test` checks the file
+  offline. No lane runs n8n: it was run by hand with n8n 3.7.6 on CUBRID 11.2
+  (2026-12-28).
 - The **five AI agent scripts** run via `templates/ai-agent/tests/test_live.py` against live
   **11.4** on every smoke-test trigger and on **11.2** too weekly, on manual runs
   and in release verification (the full `make verify`, then
