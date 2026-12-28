@@ -61,7 +61,9 @@ your Docker has no IPv6: add `-e N8N_LISTEN_ADDRESS=0.0.0.0` before the image na
 
 **From the command line**
 
-Stop the n8n container first (Ctrl+C), because the two would use the same port.
+Stop the n8n container first (Ctrl+C). The commands below start another container on
+the same `cubrid_n8n_data` volume, and two n8n processes should not share one database
+file.
 
 ```bash
 n8n() {
