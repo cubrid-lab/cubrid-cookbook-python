@@ -194,3 +194,28 @@ def test_load_rolls_back_and_skips_summary_when_cleaned_write_fails(etl) -> None
     assert len(cleaned.calls) == 1
     assert cleaned.calls[0]["con"] is tx.conn
     assert summary.calls == []
+
+
+def _load_rerun_recipe():
+    spec = importlib.util.spec_from_file_location(
+        "rerun_date_range", SCRIPT.with_name("05_rerun_date_range.py")
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_rerun_refuses_a_backwards_range_before_it_touches_a_database() -> None:
+    recipe = _load_rerun_recipe()
+    source = recipe.Source("orders", "ordered_at", "price")
+    with pytest.raises(ValueError, match="ends before it starts"):
+        recipe.publish(None, None, source, recipe.date(2026, 2, 1), recipe.date(2026, 1, 1))
+
+
+@pytest.mark.parametrize("name", ["", "a.b.c", "price; DROP", 'x"', "1st", "a."])
+def test_rerun_accepts_plain_names_only(name: str) -> None:
+    recipe = _load_rerun_recipe()
+    with pytest.raises(ValueError, match="not a table or column name"):
+        recipe.quote_name(name)
+    assert recipe.quote_name("dba.shop_orders") == '"dba"."shop_orders"'

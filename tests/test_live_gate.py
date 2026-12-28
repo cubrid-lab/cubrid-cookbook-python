@@ -254,6 +254,7 @@ class ManifestTests(unittest.TestCase):
             "templates/ai-agent/tests/test_live.py",
             "templates/dashboard/tests",
             "templates/async-worker/tests",
+            "templates/batch-etl/tests",
             "templates/django/tests",
         ):
             self.assertIn(path, seen)
