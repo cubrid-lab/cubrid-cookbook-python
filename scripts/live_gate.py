@@ -38,8 +38,7 @@ non-``cubrid+pycubrid`` or unreachable URL, URLs that share a database, a
 dedicated database that already holds ``cookbook_*`` tables, a suite that
 collected no test, skipped any test, printed a database header other than
 live CUBRID, or left behind or dropped tables all fail with a nonzero exit.
-Without the gate the suites keep their existing behavior (skips, SQLite
-fallbacks), and a lane is at best INCOMPLETE, never PASS. ``all`` also checks
+Without the gate the suites skip what they have no database for, and a lane is at best INCOMPLETE, never PASS. ``all`` also checks
 every URL, server and example dependency before it runs anything, and writes
 ``verify-summary.json``/``verify-summary.txt`` with golden and pytest results
 reported separately.
@@ -467,7 +466,7 @@ def judge(result: SuiteResult, gate: bool, output: str, live_header: bool) -> No
 
 
 def lane_status(results: list[SuiteResult], reasons: list[str], gate: bool) -> str:
-    """Only a gated run can PASS; an ungated one may have used skips or SQLite fallbacks."""
+    """Only a gated run can PASS; an ungated one may have skipped tests."""
     if reasons or not results or any(r.status == "failed" for r in results):
         return "FAIL"
     if not gate or any(r.status != "passed" for r in results):

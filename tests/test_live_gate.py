@@ -71,9 +71,14 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(crashed.status, "failed")
 
     def test_gate_requires_the_live_header_where_the_suite_prints_one(self) -> None:
-        fallback = result(tests=1, passed=1)
-        live_gate.judge(fallback, True, "database: in-memory SQLite fallback", True)
-        self.assertEqual(fallback.status, "failed")
+        no_database = result(tests=1, passed=1)
+        live_gate.judge(
+            no_database,
+            True,
+            "database: none (set CUBRID_TEST_URL to run the tests against CUBRID)",
+            True,
+        )
+        self.assertEqual(no_database.status, "failed")
         # The header must start a line and carry the URL, not merely be mentioned.
         quoted = result(tests=1, passed=1)
         live_gate.judge(quoted, True, "note: set database: live CUBRID (x)", True)
@@ -150,7 +155,7 @@ class PreflightTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {live_gate.LIVE_URL_ENV: "inherited"}):
             self.assertEqual(env("live", LIVE, DASHBOARD, True)["CUBRID_TEST_URL"], LIVE)
             self.assertEqual(env("dashboard", LIVE, DASHBOARD, True)["CUBRID_TEST_URL"], DASHBOARD)
-            # No dashboard URL: the suite keeps its own SQLite fallback, never the shared DB.
+            # No dashboard URL: the suite skips, and never sees the shared database.
             self.assertNotIn("CUBRID_TEST_URL", env("dashboard", LIVE, None, False))
             self.assertNotIn("CUBRID_TEST_URL", env("sqlite", LIVE, DASHBOARD, True))
             examples = env("examples", LIVE, DASHBOARD, True)["CUBRID_TEST_URL"]

@@ -5,10 +5,12 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from database import get_db
 from main import app
+from models import Order
 
 
 @pytest.fixture()
@@ -185,3 +187,12 @@ async def test_duplicate_customer_email_returns_409(client: AsyncClient) -> None
     resp2 = await client.post("/customers", json=payload)
     assert resp2.status_code == 409
     assert "email" in resp2.json()["detail"].lower()
+
+
+def test_database_refuses_an_order_without_its_customer(db_session: Session) -> None:
+    """The foreign key itself holds: SQLite, for one, ignores it unless told otherwise."""
+    db_session.add(Order(customer_id=999_999))
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()
+    assert db_session.query(Order).count() == 0

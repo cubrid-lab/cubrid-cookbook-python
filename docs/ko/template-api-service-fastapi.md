@@ -127,7 +127,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-- `recipes/` 아래 각 레시피는 `CUBRID_TEST_URL`이 설정되면 실제 CUBRID에서, 설정되지 않으면 인메모리 SQLite에서 실행되는 테스트 스위트를 포함합니다.
+- `recipes/` 아래 각 레시피는 `CUBRID_TEST_URL`이 설정되면 실제 CUBRID에서, 설정되지 않으면 건너뛰는 테스트 스위트를 포함합니다.
 
 ## 관련 문서
 

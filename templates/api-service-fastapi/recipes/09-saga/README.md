@@ -10,7 +10,7 @@ Standalone FastAPI recipe implementing a Saga with compensating transactions for
 - `schemas.py` - request/response models
 - `routes.py` - all endpoints and saga flow
 - `tests/test_main.py` - recipe test suite
-- `tests/conftest.py` - test database fixture (live CUBRID or in-memory SQLite)
+- `tests/conftest.py` - test database fixture (live CUBRID, or skip)
 
 ## Install
 
@@ -283,8 +283,8 @@ returns the `compensated` order and changes nothing.
 python -m pytest tests/ -v
 ```
 
-Tests use an in-memory SQLite database by default. Set `CUBRID_TEST_URL` to run
-them against a live CUBRID instance. The suite drops and recreates the saga
+The tests run only against CUBRID. Set `CUBRID_TEST_URL` to a live instance; without
+it they are skipped. The suite drops and recreates the saga
 tables, so `CUBRID_TEST_URL` must name a separate, disposable database, never the
 shared lab database the app wrote to (here a throwaway container on port 33005):
 

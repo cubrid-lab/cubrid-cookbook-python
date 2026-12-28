@@ -64,13 +64,12 @@ Datetime fields use naive UTC ISO strings.
 pytest tests/test_main.py -q
 ```
 
-Tests use an in-memory SQLite database by default. Set `CUBRID_TEST_URL` to run
-them against a live CUBRID instance:
+The tests run only against CUBRID. Set `CUBRID_TEST_URL` to a live instance; without
+it they are skipped:
 
 ```bash
 CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33000/testdb" pytest tests/test_main.py -q
 ```
 
 The live run also starts two overlapping bookings at the same moment on separate
-connections and checks that exactly one is stored. That test is skipped on
-SQLite, whose fallback shares a single connection.
+connections and checks that exactly one is stored.

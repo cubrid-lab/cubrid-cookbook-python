@@ -22,7 +22,7 @@ VERIFY_TIMEOUT ?= 60
 # make verify and the verify-* lanes (scripts/live_gate.py) fail closed by default:
 # CUBRID_TEST_URL and CUBRID_DASHBOARD_TEST_URL must name dedicated, empty
 # cubrid+pycubrid databases. CUBRID_LIVE_GATE=0 restores the suites' own skips
-# and SQLite fallbacks for local exploration (never a PASS).
+# for local exploration (never a PASS).
 CUBRID_LIVE_GATE ?= 1
 LIVE_GATE = CUBRID_LIVE_GATE=$(CUBRID_LIVE_GATE) $(PYTHON) scripts/live_gate.py
 

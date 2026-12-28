@@ -298,10 +298,11 @@ jobs:
         # own requirements.txt and a separate pytest process. The selected roots
         # arrive as a JSON list in an env var, never interpolated into the
         # script. Every suite runs even after a failure; the step then fails if
-        # any did, or if a suite passed no test (an all-skipped run proves
-        # nothing). The dashboard suite uses a separate job and database: its
-        # fixture drops and recreates cookbook_dashboard_products and
-        # cookbook_dashboard_sales (FK-linked). Changed roots above the MAX_WEB_SUITES cap
+        # any did, if a suite passed no test, or if it skipped one: the suites
+        # skip only when they have no database, and that proves nothing. The
+        # dashboard suite uses a separate job and database: its fixture drops and
+        # recreates cookbook_dashboard_products and cookbook_dashboard_sales
+        # (FK-linked). Changed roots above the MAX_WEB_SUITES cap
         # (SKIPPED) are not run: each gets a warning and a summary line saying
         # it was not validated before merge.
         env:
@@ -349,6 +350,10 @@ jobs:
               status=1
               result="no test passed: $result"
             fi
+            if [ "$status" -eq 0 ] && grep -qE '[0-9]+ skipped' <<<"$last"; then
+              status=1
+              result="tests were skipped: $result"
+            fi
             if [ "$status" -ne 0 ]; then
               failed+=("$root")
               echo "::error::pytest suite $root failed (exit $status): $result"
@@ -374,6 +379,9 @@ jobs:
           fi
 
   dashboard-pytest:
+    # This suite and the other live-smoke.yml suites skip their live tests when
+    # CUBRID_TEST_URL is empty, and live-smoke.yml accepts that as long as one
+    # other test passes. So each test command stops first without the variable.
     name: Dashboard pytest suite (isolated CUBRID 11.4)
     needs: [classify]
     if: needs.classify.outputs.dashboard == 'true'
@@ -385,7 +393,9 @@ jobs:
       setup-command: >-
         python -m pip install --upgrade pip &&
         pip install pytest -r templates/dashboard/requirements.txt
-      test-command: python -m pytest templates/dashboard/tests -v --tb=short
+      test-command: >-
+        : "${CUBRID_TEST_URL:?not set, the live tests would be skipped}" &&
+        python -m pytest templates/dashboard/tests -v --tb=short
 
   async-worker-pytest:
     name: Async-worker database tasks (live CUBRID 11.4)
@@ -399,7 +409,9 @@ jobs:
       setup-command: >-
         python -m pip install --upgrade pip &&
         pip install pytest -r templates/async-worker/requirements.txt
-      test-command: python -m pytest templates/async-worker/tests -v --tb=short
+      test-command: >-
+        : "${CUBRID_TEST_URL:?not set, the live tests would be skipped}" &&
+        python -m pytest templates/async-worker/tests -v --tb=short
 
   django-bridge-pytest:
     name: Django SQLAlchemy bridge (live CUBRID 11.4)
@@ -413,7 +425,9 @@ jobs:
       setup-command: >-
         python -m pip install --upgrade pip &&
         pip install pytest -r templates/django/requirements.txt
-      test-command: python -m pytest templates/django/tests -v --tb=short
+      test-command: >-
+        : "${CUBRID_TEST_URL:?not set, the live tests would be skipped}" &&
+        python -m pytest templates/django/tests -v --tb=short
 
   # Two read-only golden recipes, not the full framework or smoke matrix.
   # Python 3.11-3.14 on push/schedule/dispatch and CI-policy PRs; endpoints
@@ -465,6 +479,7 @@ jobs:
         python -m pip install -r templates/api-service-fastapi/recipes/10-cqrs-event-sourcing/requirements.txt
       test-command: |
         set -euo pipefail
+        : "${CUBRID_TEST_URL:?not set, the live tests would be skipped}"
         python -m pip check
         python -m pip freeze
         python -m pytest templates/api-service-fastapi/recipes/10-cqrs-event-sourcing/tests -v --tb=short

@@ -10,7 +10,7 @@ Standalone FastAPI recipe showing CQRS with an event store, read model projectio
 - `schemas.py` - request/response contracts
 - `routes.py` - command/query endpoints and projection logic
 - `tests/test_main.py` - end-to-end tests
-- `tests/conftest.py` - test database fixture (live CUBRID or in-memory SQLite)
+- `tests/conftest.py` - test database fixture (live CUBRID, or skip)
 
 ## Run
 
@@ -50,8 +50,8 @@ model to the older state.
 python -m pytest tests/ -v
 ```
 
-Tests use an in-memory SQLite database by default. Set `CUBRID_TEST_URL` to run
-them against a live CUBRID instance:
+The tests run only against CUBRID. Set `CUBRID_TEST_URL` to a live instance; without
+it they are skipped:
 
 ```bash
 CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33000/testdb" python -m pytest tests/ -v
