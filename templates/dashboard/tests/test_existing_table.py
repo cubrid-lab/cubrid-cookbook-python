@@ -192,3 +192,12 @@ def test_source_settings_accept_names_only(
     monkeypatch.setenv("DASHBOARD_AMOUNT_COLUMN", 'price) FROM db_user --"')
     at = AppTest.from_file(str(FILTERS)).run(timeout=RUN_TIMEOUT)
     assert "not a table or column name" in at.exception[0].value
+
+
+def test_source_needs_a_database_url_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DASHBOARD_SOURCE", "shop_orders")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setattr(sqlalchemy, "create_engine", lambda *_, **__: pytest.fail("connected"))
+    at = AppTest.from_file(str(FILTERS)).run(timeout=RUN_TIMEOUT)
+    assert not at.exception
+    assert "DATABASE_URL" in at.error[0].value

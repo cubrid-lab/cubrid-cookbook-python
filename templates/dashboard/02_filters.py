@@ -338,6 +338,10 @@ def main() -> None:
     st.set_page_config(page_title="02 Filters", layout="wide")
     st.title("02 Filters")
     if SOURCE:
+        if not os.environ.get("DATABASE_URL"):
+            # The default is the lab's administrator, which could read any table.
+            st.error("Set DATABASE_URL to an account that may only read your table.")
+            st.stop()
         show_source()
         return
     st.caption("Sidebar filters with st.selectbox, st.slider, and dynamic WHERE clause building.")

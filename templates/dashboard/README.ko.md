@@ -109,7 +109,7 @@ CREATE USER dashboard_reader PASSWORD 'choose-a-password';
 GRANT SELECT ON shop_orders TO dashboard_reader;
 ```
 
-그다음 읽기 전용 계정과 내 이름들로 페이지를 시작합니다.
+그다음 읽기 전용 계정과 내 이름들로 페이지를 시작합니다. 기본 계정이 실습용 `dba`이므로 `DATABASE_URL`이 없으면 페이지가 멈춥니다.
 
 ```bash
 export DATABASE_URL='cubrid+pycubrid://dashboard_reader:choose-a-password@localhost:33000/testdb'

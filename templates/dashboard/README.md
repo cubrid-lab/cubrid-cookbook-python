@@ -126,7 +126,8 @@ CREATE USER dashboard_reader PASSWORD 'choose-a-password';
 GRANT SELECT ON shop_orders TO dashboard_reader;
 ```
 
-Then start the page with the reader account and your names:
+Then start the page with the reader account and your names. Without
+`DATABASE_URL` the page stops, because the default account is the lab's `dba`:
 
 ```bash
 export DATABASE_URL='cubrid+pycubrid://dashboard_reader:choose-a-password@localhost:33000/testdb'
