@@ -94,16 +94,18 @@ committed to this repository, but the site serves them:
 This list follows the notices in the files that `mkdocs-material` 9.8.2 writes. A
 file without a notice is not proof that no license applies to it.
 
-The pages also link these assets from other hosts, so the site build does not
-contain them:
+The pages load these assets from other hosts, and the site build does not contain
+them:
 
 - the logo and favicon, from a pinned commit of the project-owned
   [`cubrid-lab/brand`](https://github.com/cubrid-lab/brand) repository;
 - the Roboto and Roboto Mono web fonts, from Google Fonts;
 - on the catalog pages (`README.md` and `docs/README.ko.md`), the badges from
-  `img.shields.io`;
-- on the Korean catalog page, three demo images of this repository, from
-  `github.com`.
+  `img.shields.io`.
+
+The three demo images and their recordings under `docs/` belong to this project.
+The site build contains them, and the English catalog page uses those copies. The
+Korean catalog page loads the same images from `github.com`.
 
 ## License categories
 
