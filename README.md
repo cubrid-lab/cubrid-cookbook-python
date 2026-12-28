@@ -109,7 +109,7 @@ Copy-and-customize starting points for real applications:
 
 | Template | Use Case |
 |----------|----------|
-| [`api-service-fastapi/`](templates/api-service-fastapi/) | REST API with FastAPI, SQLAlchemy, Docker (12 recipes) |
+| [`api-service-fastapi/`](templates/api-service-fastapi/) | REST API with FastAPI, SQLAlchemy, Docker (12 recipes), and an [n8n workflow](templates/api-service-fastapi/recipes/13-n8n-workflow/) that calls it |
 | [`flask/`](templates/flask/) | Flask + Flask-SQLAlchemy patterns (11 recipes) |
 | [`django/`](templates/django/) | Django request handling with a live-tested SQLAlchemy/CUBRID bridge (not native Django ORM) |
 | [`async-worker/`](templates/async-worker/) | Background task processing with Celery |
@@ -134,7 +134,7 @@ Benchmark-backed optimization patterns:
 |---------|--------|
 | [Fetch optimization](performance/fetch-optimization/) | `fetchall()` vs `fetchone()`, column selection and server-side pagination |
 | [Bulk insert](performance/bulk-insert/) | batch your COMMITs (~28 → ~1,279 rows/s, pycubrid 1.10.0); benchmark preserves existing tables and checks stored rows |
-| [Connection pooling](performance/connection-pooling/) | reuse connections (~5.9 ms vs ~0.8 ms per query, pycubrid 1.10.0) |
+| [Connection pooling](performance/connection-pooling/) | a new engine and connection for every query (~5.9 ms) vs one engine with a pool (~0.8 ms, pycubrid 1.10.0) |
 
 ### Pitfalls
 

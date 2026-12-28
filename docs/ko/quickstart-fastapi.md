@@ -234,7 +234,8 @@ venv는 `.venv` 폴더이며, `rm -rf .venv`로 지웁니다.
   docker compose up -d --wait
   ```
 
-더 많은 해결 방법: [CUBRID 특이점과 함정](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/pitfalls/README.md),
+더 많은 해결 방법: [처음 실행할 때 생기는 문제](troubleshooting.md),
+[CUBRID 특이점과 함정](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/pitfalls/README.md),
 [알려진 문제](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/KNOWN_ISSUES.md).
 
 > **내 컴퓨터 전용입니다.** 실습 환경의 `dba` 계정에는 비밀번호가 없어서, 두 포트

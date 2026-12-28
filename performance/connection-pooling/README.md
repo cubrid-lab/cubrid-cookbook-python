@@ -10,6 +10,23 @@ fresh engine and connection (`NullPool`) took **~5.9 ms** (5.6-5.9) versus **~0.
 - At 1000 req/s → ~5.1 seconds of extra work per second of traffic, so one core cannot keep up
 - Actual impact is worse due to GC, TCP handshake overhead, etc.
 
+That 7.2x includes two costs: creating an **engine** and opening a **connection**. The benchmark now
+times them separately. Median of 5 runs on 2026-12-28 (range in parentheses; pycubrid 1.18.0,
+sqlalchemy-cubrid 1.12.5, SQLAlchemy 2.1.10, Python 3.13, CUBRID 11.4.7 in Docker on the same host,
+4 vCPUs of an Intel Xeon at 2.3 GHz):
+
+| 50 x `SELECT 1` | New per query | Per query | Connections opened |
+|---|---|---|---|
+| Fresh engine, `NullPool` | engine and connection | 11.4 ms (10.5-11.7) | 50 |
+| Reused engine, `NullPool` | connection | 5.1 ms (5.0-5.4) | 50 |
+| Reused engine, pool | nothing | 1.6 ms (1.5-1.7) | 1 |
+
+On this host a new connection added about 3.5 ms, and a new engine about 6 ms more. Building the engine
+object is only part of that: on the first connection of every engine, SQLAlchemy and the dialect run five extra
+statements (server version, schema, isolation level and backslash handling), and a new engine repeats them.
+So **create one engine per process first**, then let it pool connections. Do not compare these
+milliseconds with the 2026-10-09 figures above: the host and the package versions differ.
+
 ## Solutions
 
 ### 1. SQLAlchemy Connection Pool (Recommended)
@@ -30,7 +47,7 @@ engine = create_engine(
     pool_pre_ping=True,  # Validate connections before use
 )
 
-# First request: creates connection (~5.9ms including engine creation)
+# First request: creates the connection (~5.9ms with a new engine, 2026-10-09)
 with engine.connect() as conn:
     result = conn.execute(text("SELECT 1"))
 
@@ -113,10 +130,17 @@ python performance/connection-pooling/benchmark.py
 docker compose down                    # stop the database when finished
 ```
 
-The script runs 50 `SELECT 1` queries with `NullPool` and 50 with a pooled engine (`pool_size=5`, which only caps the pool; sequential queries reuse one connection), then prints both timings, the speedup and how many database connections each strategy opened (counted with SQLAlchemy's `connect` event: 50 for `NullPool`, 1 for the pool). It creates no tables. `make verify-performance` runs it as a live test (see [Testing the benchmarks](../README.md#testing-the-benchmarks)). It uses SQLAlchemy, so install `sqlalchemy-cubrid[pycubrid]` rather than `pycubrid` alone, and takes a few seconds.
+The script runs 50 `SELECT 1` queries in each of three scenarios:
+
+1. **No pooling (NullPool):** creates, uses and disposes a new engine for every query. The time includes the engine.
+2. **Reused engine (NullPool):** one engine, but a new connection for every query.
+3. **Pooled (pool_size=5):** one engine with a pool. `pool_size` only caps the pool; sequential queries reuse one connection.
+
+In 2 and 3 the engine is created before the clock starts, but its first query still includes the one-time setup described above. The scenarios always run in this order, so the first one also carries any cold start; run the script a few times before you use a number. It prints the time of each scenario, how much faster 3 is than 1 (`Speedup factor`, the same comparison as in earlier versions) and how many database connections each one opened (counted with SQLAlchemy's `connect` event: 50, 50 and 1). It creates no tables. `make verify-performance` runs it as a live test (see [Testing the benchmarks](../README.md#testing-the-benchmarks)). It uses SQLAlchemy, so install `sqlalchemy-cubrid[pycubrid]` rather than `pycubrid` alone, and takes a few seconds.
 
 ## Benchmark Reference
 
-- pycubrid 1.10.0 (2026-10-09, median of 5): NullPool 5.9 ms/query, pool_size=5 0.8 ms/query (7.2x)
+- pycubrid 1.18.0 (2026-12-28, median of 5): fresh engine 11.4 ms/query, reused engine with `NullPool` 5.1 ms/query, pool_size=5 1.6 ms/query
+- pycubrid 1.10.0 (2026-10-09, median of 5, another host): fresh engine with `NullPool` 5.9 ms/query, pool_size=5 0.8 ms/query (7.2x)
 - Historical (pycubrid 0.5.0+16a8634): connection creation 1.66ms (optimized from 2.24ms, −26%)
 - Full details: [cubrid-benchmark/experiments/driver-comparison](https://github.com/cubrid-lab/cubrid-benchmark/tree/main/experiments/driver-comparison)
