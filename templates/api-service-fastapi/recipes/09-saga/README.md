@@ -113,6 +113,130 @@ Calling `execute` again then resumes the saga: steps already marked `done` are
 skipped, not repeated, so each step takes effect exactly once. If a later step
 fails, the skipped steps are compensated like any other completed step.
 
+## Adapt it to your own schema
+
+### Data model
+
+| Table | One row per | What the recipe relies on |
+|---|---|---|
+| `cookbook_saga_orders` | order | unique `order_key`; `state` and `version` decide who may run the order |
+| `cookbook_saga_inventory_items` | product | unique `sku`; `available_qty` and `reserved_qty` move together |
+| `cookbook_payment_accounts` | customer | unique `client_id`; `available_cents` and `held_cents` move together |
+| `cookbook_saga_steps` | step of an order | unique (`order_id`, `step_name`), foreign key to the order; `status` is the saga's memory |
+
+You probably have the first three in some form. `cookbook_saga_steps` belongs to
+the recipe: keep it as it is, next to your order table.
+
+### Map your columns
+
+Change `models.py`; `routes.py` only uses the Python names. A column can have
+another name in the database:
+
+```python
+class InventoryItem(Base):
+    __tablename__ = "stock"
+    id = Column("stock_no", Integer, primary_key=True)
+    sku = Column("product_code", String(64), nullable=False, unique=True)
+    available_qty = Column("on_hand", Integer, nullable=False)
+```
+
+Three things need care:
+
+- **`version`** must exist on orders, products and accounts, start at 1 and never
+  be `NULL`: a `NULL` stays `NULL` when it is raised, so the check would no longer
+  notice that another request changed the row.
+- **Every other writer** of the stock and balance columns must also raise
+  `version`, or change the amount with a condition of its own. The recipe cannot
+  see a change that does neither.
+- **Units:** amounts are whole numbers (pieces, cents). Convert `NUMERIC` prices
+  before you store them here, or change the column types and `schemas.py`.
+
+### Connect and provision
+
+Set `DATABASE_URL` to the application's account:
+
+```bash
+export DATABASE_URL='cubrid+pycubrid://shop_app:choose-a-password@localhost:33000/testdb'
+```
+
+At startup the app creates only tables that are missing. To create them yourself
+beforehand, print the statements, review them and run them as that account:
+
+```bash
+python - > schema.sql <<'PY'
+from sqlalchemy.schema import CreateIndex, CreateTable
+import models
+from database import Base, engine
+
+metadata, dialect = Base.metadata, engine.dialect
+
+for table in metadata.sorted_tables:
+    for statement in (CreateTable(table), *map(CreateIndex, table.indexes)):
+        print(str(statement.compile(dialect=dialect)).strip() + ";")
+PY
+```
+
+If **another account owns the tables**, give the application's account `SELECT`,
+`INSERT` and `UPDATE` on each one and, on CUBRID 11.2 or later, a synonym in its
+own schema, for example
+`CREATE SYNONYM shop_app.cookbook_saga_orders FOR dba.cookbook_saga_orders;`. Then remove the `create_all` line from `main.py`.
+It does not see tables through a synonym, so it would try to create them and
+the application would stop with "already exists".
+
+With your own products and accounts in place, leave out `POST /inventory-items`
+and `POST /payment-accounts` from the examples above: they only insert sample
+rows.
+
+### Check the flow
+
+Start with one product (`SKU-1`, 10 pieces) and one account (`C1`, 5000 cents), as
+in the first two examples above.
+
+**An order that works.** Create `O-1` (3 pieces, 1200 cents) and execute it:
+
+| Request | Result |
+|---|---|
+| `POST /orders` | 201, `"state":"pending"` |
+| `POST /orders/O-1/execute` | 200, `"state":"completed"` |
+
+Stock is now 7 available and 3 reserved; the account has 3800 available and 1200
+held.
+
+**An order that is undone.** `O-2` asks for more money than the account has:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/orders" \
+  -H "Content-Type: application/json" \
+  -d '{"order_key":"O-2","client_id":"C1","sku":"SKU-1","quantity":2,"total_cents":9000}'
+curl -X POST "http://127.0.0.1:8000/orders/O-2/execute"
+curl "http://127.0.0.1:8000/orders/O-2/steps"
+```
+
+| Request | Result |
+|---|---|
+| `POST /orders` | 201, `"state":"pending"` |
+| `POST /orders/O-2/execute` | 422, `insufficient funds or version conflict` |
+| `GET /orders/O-2/steps` | `reserve_inventory` is `compensated`, `charge_payment` is `failed`, `confirm_shipment` is `pending` |
+
+The first step had already reserved 2 pieces. The compensation gave them back, so
+stock and account show the same numbers as after `O-1`. Executing `O-2` again
+returns the `compensated` order and changes nothing.
+
+### Who guarantees what
+
+- **The database:** one order per `order_key` and one row per step (unique
+  indexes), and that a step's effect and its `done` mark are stored together (one
+  transaction).
+- **The recipe's conditional updates:** stock and balance do not go below zero,
+  and two callers do not run one order at the same time.
+- **You:** the pause between steps is visible. After a crash the stock stays
+  reserved until somebody calls `recover` and then `execute`; nothing here calls
+  them for you. A payment provider or a carrier outside this database needs its
+  own idempotency key and its own compensation.
+- A `version conflict` ends an order as `compensated` although stock or money may
+  be enough, because another order changed the row in that moment. Create a new
+  order for a retry.
+
 ## Test
 
 ```bash
