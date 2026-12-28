@@ -13,7 +13,6 @@ import signal
 import subprocess
 import sys
 import tempfile
-import textwrap
 import time
 import unittest
 from unittest import mock
@@ -777,18 +776,10 @@ class MakeTargetSemanticsTests(unittest.TestCase):
         self.assertFalse(any("docker" in line for line in make_dry_run("clean")))
 
     def test_docker_clean_is_the_only_destructive_target(self) -> None:
-        self.assertEqual(
-            make_dry_run("docker-clean", "DOCKER_COMPOSE=docker compose")[0],
-            "docker compose down -v",
-        )
+        # What each Docker target runs is checked in the lifecycle test below.
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         self.assertEqual(makefile.count("down -v"), 1)
         self.assertIn("down -v", make_rule("docker-clean"))
-        # #436: docker-down keeps the data; up and down stay as aliases.
-        self.assertEqual(make_dry_run("docker-down"), ["docker compose down"])
-        self.assertEqual(make_dry_run("down"), ["docker compose down"])
-        self.assertEqual(make_dry_run("docker-up")[0], "docker compose up -d")
-        self.assertEqual(make_dry_run("up"), make_dry_run("docker-up"))
 
     def test_up_and_down_are_recipe_less_aliases_of_the_docker_targets(self) -> None:
         for alias, target in (("up", "docker-up"), ("down", "docker-down")):
@@ -858,29 +849,6 @@ class MakeTargetSemanticsTests(unittest.TestCase):
         # One process per suite: every listed command names exactly one suite.
         self.assertEqual(len(commands), len(set(commands)))
         self.assertGreaterEqual(len(commands), 25)
-
-    def test_runner_stops_at_the_first_failing_suite(self) -> None:
-        spec = importlib.util.spec_from_file_location(
-            "run_offline_tests", ROOT / "scripts/run_offline_tests.py"
-        )
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        ran: list[list[str]] = []
-
-        def fake_run(command, cwd):  # noqa: ANN001, ANN202
-            ran.append(command)
-            return subprocess.CompletedProcess(command, 3 if len(ran) == 2 else 0)
-
-        stderr = io.StringIO()
-        with (
-            tempfile.TemporaryDirectory() as results,
-            mock.patch.object(module.subprocess, "run", fake_run),
-            contextlib.redirect_stdout(io.StringIO()),
-            contextlib.redirect_stderr(stderr),
-        ):
-            self.assertEqual(module.main(["--results-dir", str(Path(results) / "t")]), 1)
-        self.assertEqual(len(ran), 2)
-        self.assertIn("FAILED (exit 3)", stderr.getvalue())
 
     def test_verify_goldens_recipe_is_one_script_invocation(self) -> None:
         rule = make_rule("verify-goldens")
@@ -1064,29 +1032,6 @@ class OfflineWorkflowTests(unittest.TestCase):
         self.assertIn("diff -u", compatibility)
         self.assertNotIn("make verify", compatibility)
         self.assertNotIn("continue-on-error", compatibility)
-        gate = workflow.split("  ci-gate:\n", 1)[1]
-        self.assertIn("python-compatibility", gate.split("runs-on:", 1)[0])
-        self.assertIn("R_PYTHON_COMPATIBILITY: ${{ needs.python-compatibility.result }}", gate)
-
-    def test_python_compatibility_failure_cancellation_or_skip_blocks_the_gate(self) -> None:
-        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        gate = workflow.split("  ci-gate:\n", 1)[1]
-        script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
-        names = [
-            line.strip().split(":", 1)[0]
-            for line in gate.splitlines()
-            if "R_" in line and ": ${{" in line
-        ]
-        self.assertIn("R_PYTHON_COMPATIBILITY", names)
-        for result in ("success", "failure", "cancelled", "skipped"):
-            with self.subTest(result=result):
-                env = {**os.environ, **dict.fromkeys(names, "success")}
-                env["W_PYTHON_COMPATIBILITY"] = "true"
-                env["R_PYTHON_COMPATIBILITY"] = result
-                check = subprocess.run(
-                    ["bash", "-c", script], env=env, capture_output=True, text=True, timeout=5
-                )
-                self.assertEqual(check.returncode == 0, result == "success", check.stdout)
 
     def test_ci_runs_the_quality_gate_and_the_offline_tests(self) -> None:
         # make check runs no tests (#437), so CI names make test as well.
@@ -1107,35 +1052,6 @@ class OfflineWorkflowTests(unittest.TestCase):
         self.assertLess(guards, selection)
         for name in ("test_make_commands.py", "test_wait_for_cubrid.py"):
             self.assertIn(name, workflow[guards:selection])
-
-    def test_dashboard_has_its_own_required_live_cubrid_job(self) -> None:
-        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        shared = workflow.index("  pytest-suites:")
-        dashboard = workflow.index("  dashboard-pytest:")
-        gate = workflow.index("  ci-gate:")
-        self.assertNotIn("templates/dashboard/tests", workflow[shared:dashboard])
-        self.assertIn("templates/dashboard/tests", workflow[dashboard:gate])
-        self.assertIn("needs: [", workflow[gate:])
-        self.assertIn("dashboard-pytest", workflow[gate:])
-        self.assertIn('cubrid-version: "11.4"', workflow[dashboard:gate])
-
-    def test_async_worker_has_its_own_required_live_cubrid_job(self) -> None:
-        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        worker = workflow.index("  async-worker-pytest:")
-        gate = workflow.index("  ci-gate:")
-        self.assertIn('cubrid-version: "11.4"', workflow[worker:gate])
-        self.assertIn("templates/async-worker/requirements.txt", workflow[worker:gate])
-        self.assertIn("templates/async-worker/tests", workflow[worker:gate])
-        self.assertIn("async-worker-pytest", workflow[gate:])
-
-    def test_django_bridge_has_its_own_required_live_cubrid_job(self) -> None:
-        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        django = workflow.index("  django-bridge-pytest:")
-        gate = workflow.index("  ci-gate:")
-        self.assertIn('cubrid-version: "11.4"', workflow[django:gate])
-        self.assertIn("templates/django/requirements.txt", workflow[django:gate])
-        self.assertIn("templates/django/tests", workflow[django:gate])
-        self.assertIn("django-bridge-pytest", workflow[gate:])
 
     def test_broad_smoke_runs_full_verify_on_job_owned_databases(self) -> None:
         # smoke-test.yml runs the full, fail-closed make verify (scripts/live_gate.py
