@@ -38,7 +38,20 @@ body:
         - Python — Pandas
         - Python — Celery
         - Python — Streamlit
+        - Python — First CUBRID tutorial / Quickstarts
+        - Python — AI agent / MCP
+        - Python — Alembic
+        - Python — Migration guides
         - Other
+    validations:
+      required: true
+
+  - type: input
+    id: example-path
+    attributes:
+      label: Example path
+      description: Which example file has the bug?
+      placeholder: fundamentals/pycubrid/01_connect.py
     validations:
       required: true
 
@@ -90,6 +103,9 @@ body:
         - Python version: 3.12
         - CUBRID version: 11.2
         - Operating System: Linux/macOS/Windows
+        - Driver and SQLAlchemy versions (output of pip show pycubrid sqlalchemy-cubrid sqlalchemy):
+        - How CUBRID was started (make docker-up / which docker-compose.yml / CUBRID_VERSION):
+        - CPU architecture (x86_64 / ARM, e.g. Apple Silicon):
     validations:
       required: true
 
