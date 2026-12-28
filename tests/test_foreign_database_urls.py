@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ("fundamentals/", "migration/", "performance/", "pitfalls/", "quickstart/")
-FOREIGN_URL = re.compile(r"(sqlite|mysql|mariadb|postgres(ql)?|oracle|mssql)(\+\w+)?://")
+FOREIGN_URL = re.compile(r"(sqlite|mysql|mariadb|postgres(ql)?|oracle|mssql)(\+\w+)?://\S*")
 
 # Tests of Python behavior that need some engine, with the reason why that is enough.
 ALLOWED = {
@@ -29,13 +29,13 @@ ALLOWED = {
 
 
 def foreign_urls(source: str) -> list[str]:
-    """Return the string literals (f-string parts included) that start with a foreign URL."""
+    """Return the string literals (f-string parts included) that are foreign URLs."""
     return [
         node.value
         for node in ast.walk(ast.parse(source))
         if isinstance(node, ast.Constant)
         and isinstance(node.value, str)
-        and FOREIGN_URL.match(node.value)
+        and FOREIGN_URL.fullmatch(node.value)
     ]
 
 
@@ -67,7 +67,9 @@ class ForeignDatabaseUrlTest(unittest.TestCase):
     def test_words_about_other_databases_are_fine(self) -> None:
         for source in (
             '"""Unlike sqlite:// URLs, this one names a server."""',
+            '"""sqlite:// URLs are unsupported."""',
             "# sqlite:// is not supported",
+            'raise ValueError("sqlite:// is not supported")',
             'fail("a sqlite:// URL is not live CUBRID")',
             'url = "cubrid+pycubrid://dba@localhost:33000/testdb"',
         ):
