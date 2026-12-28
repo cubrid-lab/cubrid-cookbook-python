@@ -1,8 +1,11 @@
 from __future__ import annotations
 
-import sys
 import importlib
+import os
+import sys
+import threading
 from collections.abc import Generator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from httpx import Response
@@ -17,6 +20,8 @@ if str(RECIPE_ROOT) not in sys.path:
 
 database = importlib.import_module("database")
 main_module = importlib.import_module("main")
+models = importlib.import_module("models")
+routes = importlib.import_module("routes")
 get_db = database.get_db
 app = main_module.app
 
@@ -86,12 +91,63 @@ def test_overlapping_rejected_409(client: TestClient) -> None:
     assert second.status_code == 409
 
 
-def test_concurrent_booking_one_wins(client: TestClient) -> None:
+def test_same_slot_booked_again_rejected_409(client: TestClient) -> None:
     _create_resource(client)
     first = _create_reservation(client, "r1", "u1", "2026-01-01T09:00:00", "2026-01-01T10:00:00")
     second = _create_reservation(client, "r2", "u2", "2026-01-01T09:00:00", "2026-01-01T10:00:00")
-    statuses = {first.status_code, second.status_code}
-    assert statuses == {201, 409}
+    assert first.status_code == 201
+    assert second.status_code == 409
+
+
+@pytest.mark.skipif(
+    not os.getenv("CUBRID_TEST_URL"),
+    reason="needs a live CUBRID: the SQLite fallback shares one connection, so nothing can race",
+)
+def test_concurrent_overlapping_bookings_one_wins(
+    engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two requests on separate connections race for overlapping slots; one is booked."""
+    session_local = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+    def one_session_per_request() -> Generator[Session, None, None]:
+        with session_local() as session:
+            yield session
+
+    # Both requests have read the same resource version before either one updates it.
+    both_have_read = threading.Barrier(2, timeout=10)
+    serialize = routes._serialize_on_resource
+
+    def serialize_together(db: Session, resource: object) -> None:
+        both_have_read.wait()
+        serialize(db, resource)
+
+    app.dependency_overrides[get_db] = one_session_per_request
+    try:
+        # An unhandled database error becomes a 500 response, which fails the assertion below.
+        with TestClient(app, raise_server_exceptions=False) as test_client:
+            _create_resource(test_client)
+            monkeypatch.setattr(routes, "_serialize_on_resource", serialize_together)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                requests = [
+                    pool.submit(
+                        _create_reservation,
+                        test_client,
+                        f"r{n}",
+                        f"u{n}",
+                        f"2026-01-01T09:{n}0:00",
+                        "2026-01-01T10:00:00",
+                    )
+                    for n in (1, 2)
+                ]
+                responses = [request.result(timeout=30) for request in requests]
+    finally:
+        app.dependency_overrides.clear()
+
+    assert sorted(response.status_code for response in responses) == [201, 409]
+    booked = next(r.json()["reservation_key"] for r in responses if r.status_code == 201)
+    with session_local() as session:
+        rows = session.query(models.Reservation).filter_by(state="active").all()
+        assert [row.reservation_key for row in rows] == [booked]
 
 
 def test_cancel_promotes_waitlist(client: TestClient) -> None:
