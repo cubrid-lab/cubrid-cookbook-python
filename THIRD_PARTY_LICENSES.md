@@ -77,18 +77,33 @@ and covered by the repository's own license.
 committed to this repository, but the site serves them:
 
 - **Material for MkDocs** (`mkdocs-material`, MIT): the theme's JavaScript and
-  CSS under `assets/`, including its search worker. The JavaScript bundle names
-  clipboard.js (MIT) in its own notice, and icons drawn into the pages carry the
-  Font Awesome Free notice (icons under CC BY 4.0).
-- **lunr language files** under `assets/javascripts/lunr/`, copied by the theme:
-  the lunr-languages files name the Mozilla Public License in their headers.
+  CSS under `assets/`. The JavaScript bundle also carries the notices of
+  escape-html (MIT) and clipboard.js (MIT), and icons drawn into the pages carry
+  the Font Awesome Free notice (icons under CC BY 4.0).
+- **lunr** 2.3.9 (MIT, Oliver Nightingale), inside the theme's search worker
+  `assets/javascripts/workers/search.*.min.js`.
+- **Search language files** under `assets/javascripts/lunr/`, copied by the theme:
+  - `min/`: files of the lunr-languages project. Those with a license header name
+    the Mozilla Public License; the others, for example `lunr.ko.min.js` and
+    `lunr.ja.min.js`, are served without a license notice.
+  - `tinyseg.js`: TinySegmenter 0.1 (Taku Kudo), "new BSD licence" in its notice.
+  - `wordcut.js`: a bundle that carries the MIT-style permission notices of
+    Node.js code (Joyent, Inc. and other Node contributors) and of code by Thomas
+    Robinson, and the notice of Underscore.js 1.8.3 (MIT).
+
+This list follows the notices in the files that `mkdocs-material` 9.8.2 writes. A
+file without a notice is not proof that no license applies to it.
 
 The pages also link these assets from other hosts, so the site build does not
 contain them:
 
 - the logo and favicon, from a pinned commit of the project-owned
   [`cubrid-lab/brand`](https://github.com/cubrid-lab/brand) repository;
-- the Roboto and Roboto Mono web fonts, from Google Fonts.
+- the Roboto and Roboto Mono web fonts, from Google Fonts;
+- on the catalog pages (`README.md` and `docs/README.ko.md`), the badges from
+  `img.shields.io`;
+- on the Korean catalog page, three demo images of this repository, from
+  `github.com`.
 
 ## License categories
 
