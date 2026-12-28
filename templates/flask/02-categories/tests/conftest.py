@@ -1,10 +1,9 @@
 """Database fixtures for this recipe's test suite.
 
-The suite runs against a live CUBRID instance when ``CUBRID_TEST_URL`` is set,
-for example ``cubrid+pycubrid://dba@localhost:33000/testdb``. Without it, each
-test falls back to its own SQLite file so the suite still runs during local
-development. SQLite cannot catch CUBRID-specific SQL differences, so treat a
-run against CUBRID as the one that counts.
+The suite runs against the CUBRID database that ``CUBRID_TEST_URL`` names, for
+example ``cubrid+pycubrid://dba@localhost:33000/testdb``. Without it, every test
+that needs a database is skipped; no other database takes its place, because a
+pass there would say nothing about CUBRID.
 """
 
 from __future__ import annotations
@@ -28,25 +27,37 @@ if str(RECIPE_ROOT) not in sys.path:
 
 CUBRID_TEST_URL = os.getenv("CUBRID_TEST_URL")
 
+# Nothing listens here, so an app that connects without a test database fails.
+_NO_DATABASE_URL = "cubrid+pycubrid://dba@127.0.0.1:1/no_test_database"
+
 # create_app() falls back to DATABASE_URL when no database URI is passed in.
 # Point it at the test database so the suite can never reach a real one.
-os.environ["DATABASE_URL"] = CUBRID_TEST_URL or "sqlite://"
+os.environ["DATABASE_URL"] = CUBRID_TEST_URL or _NO_DATABASE_URL
 
 
 def pytest_report_header() -> str:
     if CUBRID_TEST_URL:
         shown = make_url(CUBRID_TEST_URL).render_as_string(hide_password=True)
         return f"database: live CUBRID ({shown})"
-    return "database: per-test SQLite file fallback (set CUBRID_TEST_URL to test against CUBRID)"
+    return "database: none (set CUBRID_TEST_URL to run the tests against CUBRID)"
+
+
+def _require_cubrid() -> str:
+    """Return the test database URL; skip when none is set, fail on another database."""
+    if not CUBRID_TEST_URL:
+        pytest.skip("CUBRID_TEST_URL is not set: this test runs only against CUBRID")
+    if make_url(CUBRID_TEST_URL).drivername != "cubrid+pycubrid":
+        pytest.fail("CUBRID_TEST_URL must be a cubrid+pycubrid:// URL", pytrace=False)
+    return CUBRID_TEST_URL
 
 
 @pytest.fixture()
-def database_config(tmp_path: Path) -> Iterator[dict[str, object]]:
+def database_config() -> Iterator[dict[str, object]]:
     """Yield Flask-SQLAlchemy settings for the test database, starting from empty tables."""
+    url = _require_cubrid()
     importlib.import_module("models")  # registers the recipe's tables on db.metadata
     metadata = importlib.import_module("database").db.metadata
 
-    url = CUBRID_TEST_URL or f"sqlite:///{tmp_path / 'test.db'}"
     # Every test builds its own app, and with it its own engine. NullPool closes
     # each connection as soon as it is released, so idle connections cannot
     # pile up on the CUBRID broker over the course of the suite.

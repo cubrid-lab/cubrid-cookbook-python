@@ -9,7 +9,7 @@
 - Python 3.11 이상
 - 레시피별 Python 가상 환경
 - 레시피 애플리케이션을 실행할 때는 실행 중인 CUBRID 인스턴스가 필요합니다. 기본 CRUD 앱의 기본 연결 문자열은 `cubrid+pycubrid://dba@localhost:33000/testdb`이며, 저장소 루트에서 `make up`을 실행하면 지원되는 로컬 CUBRID 서비스가 시작됩니다.
-- 테스트에는 CUBRID가 필수가 아닙니다. `CUBRID_TEST_URL`을 설정하지 않으면 테스트 픽스처가 임시 SQLite 데이터베이스를 사용합니다.
+- 테스트에는 CUBRID가 필요합니다. `CUBRID_TEST_URL`을 설정하지 않으면 테스트를 건너뜁니다.
 
 ## 레시피 구성
 
@@ -60,7 +60,7 @@ pip install pytest
 python -m pytest tests/ -v
 ```
 
-테스트는 기본적으로 임시 SQLite 데이터베이스를 사용합니다. 실행 중인 CUBRID 인스턴스로 테스트하려면 레시피별 README와 마찬가지로 `CUBRID_TEST_URL`을 설정하세요.
+테스트는 CUBRID에서만 실행되며, 데이터베이스가 없으면 건너뜁니다. 실행 중인 CUBRID 인스턴스로 테스트하려면 레시피별 README와 마찬가지로 `CUBRID_TEST_URL`을 설정하세요.
 
 ```bash
 CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33000/testdb" python -m pytest tests/ -v

@@ -10,6 +10,7 @@ from typing import cast
 import httpx
 from flask import Flask
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
@@ -291,3 +292,13 @@ def test_create_category_unknown_parent_id_returns_404(httpx_client: httpx.Clien
     )
     assert response.status_code == 404
     assert response.json() == {"error": "Parent category not found."}
+
+
+def test_database_refuses_an_article_without_its_category(app: Flask) -> None:
+    """The foreign key itself holds: SQLite, for one, ignores it unless told otherwise."""
+    with app.app_context():
+        db.session.add(Article(title="Orphan", body="", category_id=999_999))
+        with pytest.raises(IntegrityError):
+            db.session.commit()
+        db.session.rollback()
+        assert Article.query.count() == 0

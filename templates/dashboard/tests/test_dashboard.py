@@ -4,8 +4,7 @@ Exercises every recipe with Streamlit's ``st.testing.v1.AppTest`` (no browser
 or real server), plus the specific assertions from issue #103: the seeded
 table viewer renders rows, the KPI page's metrics are non-empty, and the
 sidebar filters change the rendered dataframe's shape. See ``conftest.py``
-for how ``CUBRID_TEST_URL`` selects a live CUBRID database or an offline
-SQLite fallback.
+for how ``CUBRID_TEST_URL`` selects the CUBRID database.
 """
 
 from __future__ import annotations

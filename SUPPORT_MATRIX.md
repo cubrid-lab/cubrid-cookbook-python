@@ -228,8 +228,8 @@ when a row no longer matches the repository. Verification is split:
   the changed recipes; only beyond the cap of 25 changed recipes (above today's
   suite count) do they stand in for the recipes left out, which the job lists as
   not validated. Recipe 10 has its own CQRS job.
-  Each suite's `conftest.py` reads `CUBRID_TEST_URL`; without it the suites fall
-  back to SQLite for local runs.
+  Each suite's `conftest.py` reads `CUBRID_TEST_URL`; without it the tests that
+  need a database are skipped, never run on another database.
 - The **Streamlit** recipes are covered by `templates/dashboard/tests/test_dashboard.py`
   (`AppTest`-based: seeded table viewer rows, non-empty KPI metrics, and a
   filter that changes the rendered row count). On pushes to `main`, daily, weekly
@@ -237,7 +237,7 @@ when a row no longer matches the repository. Verification is split:
   **disposable CUBRID container** (`CUBRID_DASHBOARD_TEST_URL`) for each matrix
   version (**11.4**; **11.2 and 11.4** weekly and on manual runs). A pull request that touches the dashboard
   runs a separate `ci.yml` job against its own CUBRID **11.4** container.
-  It falls back to a shared SQLite file when `CUBRID_TEST_URL` is unset.
+  It is skipped when `CUBRID_TEST_URL` is unset.
   Its `conftest.py` drops its own `cookbook_dashboard_sales` and
   `cookbook_dashboard_products` in FK-safe order; isolation—not test ordering or
   cross-recipe deletion—keeps that fixture away from other suites' tables (#142).
@@ -358,20 +358,20 @@ CUBRID_VERSION=11.4 make docker-up
 # Omit CUBRID_VERSION for the default 11.2; make docker-up uses bounded readiness probes.
 
 # Run all tests
-# Flask recipe tests use live CUBRID when CUBRID_TEST_URL is set and fall back
-# to temporary SQLite databases when it is not
+# Flask recipe tests use live CUBRID when CUBRID_TEST_URL is set and are
+# skipped when it is not
 pip install flask flask-sqlalchemy pycubrid sqlalchemy-cubrid httpx pytest
 export CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33000/testdb"
 ( cd templates/flask && for d in */tests; do python3 -m pytest "$d" -q; done )
 
-# FastAPI recipe tests use live CUBRID when CUBRID_TEST_URL is set and fall back
-# to in-memory SQLite when it is not
+# FastAPI recipe tests use live CUBRID when CUBRID_TEST_URL is set and are
+# skipped when it is not
 pip install fastapi sqlalchemy pycubrid sqlalchemy-cubrid "email-validator>=2" httpx pytest pytest-asyncio
 export CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33000/testdb"
 ( cd templates/api-service-fastapi/recipes && for d in */tests; do python3 -m pytest "$d" -q; done )
 
 # Streamlit dashboard recipe tests (AppTest) use live CUBRID when
-# CUBRID_TEST_URL is set and fall back to a shared SQLite file when it is not
+# CUBRID_TEST_URL is set and are skipped when it is not
 pip install -r templates/dashboard/requirements.txt pytest
 export CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33000/testdb"
 python3 -m pytest templates/dashboard/tests -q

@@ -7,7 +7,7 @@ This directory contains standalone Flask recipes that demonstrate progressively 
 - Python 3.11+
 - A recipe-specific Python virtual environment
 - A live CUBRID instance when running a recipe application. The basic CRUD app defaults to `cubrid+pycubrid://dba@localhost:33000/testdb`; from the repository root, `make up` starts the supported local CUBRID service.
-- CUBRID is optional for tests: the test fixtures use a temporary SQLite database unless `CUBRID_TEST_URL` is set.
+- The tests need CUBRID: without `CUBRID_TEST_URL` they are skipped.
 
 ## Recipe Layout
 
@@ -58,7 +58,7 @@ pip install pytest
 python -m pytest tests/ -v
 ```
 
-Tests use a temporary SQLite database by default. To run them against a live CUBRID instance, set `CUBRID_TEST_URL`, consistent with the per-recipe README:
+The tests run only against CUBRID and are skipped without a database. Set `CUBRID_TEST_URL` to a live instance, consistent with the per-recipe README:
 
 ```bash
 CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33000/testdb" python -m pytest tests/ -v

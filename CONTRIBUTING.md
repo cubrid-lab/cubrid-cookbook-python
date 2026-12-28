@@ -232,7 +232,7 @@ the gate a lane fails, with a nonzero exit, when:
 
 The gate also drops `PYTEST_ADDOPTS` and `PYTEST_PLUGINS` from the suites'
 environment. Only a gated run can PASS: `CUBRID_LIVE_GATE=0 make verify-django-celery` keeps the
-suites' own skips and SQLite fallbacks for exploration, and its summary says
+suites' own skips for exploration, and its summary says
 INCOMPLETE at best. The full `make verify` always runs gated, whatever
 `CUBRID_LIVE_GATE` says; run directly without the gate, `scripts/live_gate.py all`
 exits 3 for INCOMPLETE, never 0. The summaries count the root FastAPI template's

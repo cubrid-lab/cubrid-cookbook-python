@@ -23,8 +23,8 @@ pip install -r requirements.txt pytest
 python -m pytest tests/ -v
 ```
 
-Tests use a temporary SQLite database by default. Set `CUBRID_TEST_URL` to run
-them against a live CUBRID instance:
+The tests run only against CUBRID. Set `CUBRID_TEST_URL` to a live instance; without
+it they are skipped:
 
 ```bash
 CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33000/testdb" python -m pytest tests/ -v

@@ -111,5 +111,5 @@ Additional settings in `app/config.py`:
   on columns a primary key or `UNIQUE` constraint already indexes, so
   `create_all()` fails at startup.
 - Each recipe under `recipes/` ships a test suite that runs against live CUBRID
-  when `CUBRID_TEST_URL` is set and falls back to in-memory SQLite otherwise.
+  when `CUBRID_TEST_URL` is set and is skipped otherwise.
   See the Test section of each recipe's README.

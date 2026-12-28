@@ -85,6 +85,7 @@ SUITES: tuple[tuple[str, ...], ...] = (
     _unittest("test_workflow_permissions.py"),
     _unittest("test_template_timestamps.py"),
     _unittest("test_table_prefix.py"),
+    _unittest("test_foreign_database_urls.py"),
     _unittest("test_quickstart_config.py"),
     _unittest("test_quickstart_cleanup.py"),
     _unittest("test_live_gate.py"),
