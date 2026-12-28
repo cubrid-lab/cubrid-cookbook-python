@@ -43,9 +43,11 @@ inventory, not legal advice.
 
 ## Dependencies versus material stored in this repository
 
-This repository publishes no package. It distributes example source code that
-users install dependencies for themselves; it does not bundle or redistribute
-any dependency.
+This repository publishes no package: there is no wheel, sdist or application
+image. It distributes example source code, and users install the dependencies
+themselves, so the repository source contains no dependency. The published
+documentation site is different: it serves files of its theme, listed under
+"Material served by the documentation site" below.
 
 Third-party material actually stored in the repository:
 
@@ -62,8 +64,48 @@ Third-party material actually stored in the repository:
   third-party code and no third-party image asset. VHS, ffmpeg and Chrome are
   recording tools run locally and are not stored in or distributed from this
   repository.
-- No other image, font, video, stylesheet or script asset is stored in the
-  repository, and no third-party source code is vendored.
+- No other third-party image, font, video, stylesheet or script asset is stored
+  in the repository, and no third-party source code is vendored.
+
+Project-owned site asset: `docs/stylesheets/brand.css` is written by this project
+and covered by the repository's own license.
+
+## Material served by the documentation site
+
+`mkdocs build` writes the site published at
+<https://cubrid-lab.github.io/cubrid-cookbook-python/>. These files are not
+committed to this repository, but the site serves them:
+
+- **Material for MkDocs** (`mkdocs-material`, MIT): the theme's JavaScript and
+  CSS under `assets/`. The JavaScript bundle also carries the notices of
+  escape-html (MIT) and clipboard.js (MIT), and icons drawn into the pages carry
+  the Font Awesome Free notice (icons under CC BY 4.0).
+- **lunr** 2.3.9 (MIT, Oliver Nightingale), inside the theme's search worker
+  `assets/javascripts/workers/search.*.min.js`.
+- **Search language files** under `assets/javascripts/lunr/`, copied by the theme:
+  - `min/`: files of the lunr-languages project. Those with a license header name
+    the Mozilla Public License; the others, for example `lunr.ko.min.js` and
+    `lunr.ja.min.js`, are served without a license notice.
+  - `tinyseg.js`: TinySegmenter 0.1 (Taku Kudo), "new BSD licence" in its notice.
+  - `wordcut.js`: a bundle that carries the MIT-style permission notices of
+    Node.js code (Joyent, Inc. and other Node contributors) and of code by Thomas
+    Robinson, and the notice of Underscore.js 1.8.3 (MIT).
+
+This list follows the notices in the files that `mkdocs-material` 9.8.2 writes. A
+file without a notice is not proof that no license applies to it.
+
+The pages load these assets from other hosts, and the site build does not contain
+them:
+
+- the logo and favicon, from a pinned commit of the project-owned
+  [`cubrid-lab/brand`](https://github.com/cubrid-lab/brand) repository;
+- the Roboto and Roboto Mono web fonts, from Google Fonts;
+- on the catalog pages (`README.md` and `docs/README.ko.md`), the badges from
+  `img.shields.io`.
+
+The three demo images and their recordings under `docs/` belong to this project.
+The site build contains them, and the English catalog page uses those copies. The
+Korean catalog page loads the same images from `github.com`.
 
 ## License categories
 
