@@ -51,7 +51,7 @@ CUBRID는 써 본 적이 없는 분을 위한 튜토리얼입니다. 내 컴퓨�
 - Python 3.11 이상: `python3 --version`.
 - `git`.
 
-CUBRID 11.4 이미지는 x86_64(`linux/amd64`)용으로 배포됩니다. Apple Silicon Mac에서는
+CUBRID 11.2 이미지는 x86_64(`linux/amd64`)용으로 배포됩니다. Apple Silicon Mac에서는
 Docker가 에뮬레이션으로 실행하며, 이 튜토리얼은 Linux x86_64에서만 확인했습니다.
 
 **코드와 Python 환경 준비.** 프로젝트를 두는 폴더에서 실행하세요. 이후의 모든
@@ -72,7 +72,7 @@ python -m pip install -r quickstart/first-cubrid/requirements.txt
 **데이터베이스를 시작하고 준비될 때까지 기다리기.**
 
 ```bash
-CUBRID_VERSION=11.4 docker compose up -d
+docker compose up -d
 python scripts/wait_for_cubrid.py
 ```
 

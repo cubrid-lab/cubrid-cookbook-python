@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, Numeric, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, Text, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -43,6 +43,19 @@ class Report(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now()
+    )
+
+
+class ReportRequest(Base):
+    """One row per requested report; the primary key refuses a second one."""
+
+    __tablename__ = "cookbook_report_requests"
+
+    request_key: Mapped[str] = mapped_column(String(120), primary_key=True)
+    # A report removed by cleanup_old_records takes its request along, so the same
+    # key can produce a new report afterwards.
+    report_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("cookbook_reports.id", ondelete="CASCADE"), nullable=False
     )
 
 
