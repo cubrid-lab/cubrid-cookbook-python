@@ -53,6 +53,7 @@ Main table names used by the template:
 - ETL cleaned output: `cookbook_sales_cleaned`
 - ETL summary output: `cookbook_sales_summary`
 - Daily totals output: `cookbook_etl_daily_totals` (its sample source is `cookbook_etl_orders`)
+- Lock for daily totals runs: `cookbook_etl_publish_lock` (one row)
 
 If your environment differs, update `DATABASE_URL` values consistently across all files.
 
@@ -63,7 +64,7 @@ If your environment differs, update `DATABASE_URL` values consistently across al
 - `02_analysis.py`: prints dataset overview and analytics summaries.
 - `03_write_data.py`: writes demo outputs into `cookbook_sales_write_demo`.
 - `04_etl_pipeline.py`: creates cleaned/aggregated ETL output tables (`cookbook_sales_cleaned` and `cookbook_sales_summary`) for downstream reporting. Reruns replace both output tables atomically within a single database transaction (`engine.begin()`), so a failure during either write rolls back both tables and leaves the previous outputs intact.
-- `05_rerun_date_range.py`: shows a first run, the same run again and a run after a correction on its own sample, prints the stored rows after each step and removes both tables.
+- `05_rerun_date_range.py`: shows a first run, the same run again and a run after a correction on its own sample, prints the stored rows after each step and removes its tables.
 
 ## Rerun a Date Range
 
@@ -80,6 +81,22 @@ reads one date range, adds it up per day and replaces exactly those days in
 The delete and the insert share one transaction. If the insert fails, the old
 rows are still there.
 
+### Two Runs at the Same Time
+
+Runs of this script that write to the same database take turns, whatever their
+ranges are. Each run first locks the one row in `cookbook_etl_publish_lock`, then
+reads the source, replaces its days and commits. A second run waits at the lock and
+reads the source only after the first run has finished. So a total from an older
+read never replaces one from a newer read.
+
+- If a run fails or is stopped, its transaction is rolled back and the next one goes on.
+- If your database limits how long a transaction waits for a lock (`lock_timeout`),
+  a waiting run can fail. It has changed nothing; run it again.
+- If two runs create the tables at the same moment, on the very first use, one can
+  fail with `already exists`. It has changed nothing; run it again.
+- The lock covers this script only. It does not stop other programs that write to
+  `cookbook_etl_daily_totals`.
+
 ### Use Your Own Table
 
 The job needs two columns of your table or view, a date and an amount. It only
@@ -91,7 +108,7 @@ GRANT SELECT ON shop_orders TO etl_reader;
 ```
 
 `DATABASE_URL` is the account that owns the output table; the job creates that
-table on the first run.
+table and its lock table on the first run.
 
 ```bash
 export DATABASE_URL='cubrid+pycubrid://dba@localhost:33000/testdb'
@@ -105,7 +122,5 @@ python 05_rerun_date_range.py --from 2026-01-01 --to 2026-01-31
 On CUBRID 10.2 and 11.0 write the table name without its owner.
 
 What it does not do: it does not notice corrections by itself, so rerun the
-period that changed. The source is read before the output transaction starts, so
-an order that arrives in between waits for the next run. Two runs of the same
-range at the same time do not mix: the second waits for the first, or fails and
-changes nothing.
+period that changed. Each run reads the source once. An order or a correction
+that is committed after that read is missing until you run the period again.

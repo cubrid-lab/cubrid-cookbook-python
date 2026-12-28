@@ -2,7 +2,8 @@
 
 A run reads one range from a source table and replaces exactly those days in the output
 table, in one transaction. Running the same range again gives the same rows, a correction in
-the source replaces the old total, and other days stay as they are.
+the source replaces the old total, and other days stay as they are. Two runs take turns, so
+an older read never replaces a newer result.
 
 Without arguments this script shows that on sample rows of its own. With ``--from`` and
 ``--to`` it publishes your table; the README section "Rerun a date range" has the settings.
@@ -26,7 +27,10 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "cubrid+pycubrid://dba@localhost:3
 SOURCE_URL = os.environ.get("ETL_SOURCE_URL", DATABASE_URL)
 
 OUTPUT_TABLE = "cookbook_etl_daily_totals"
+# One row that every run locks first, so that runs publish one after the other.
+LOCK_TABLE = "cookbook_etl_publish_lock"
 SAMPLE_TABLE = "cookbook_etl_orders"
+TABLES = (OUTPUT_TABLE, LOCK_TABLE, SAMPLE_TABLE)
 
 
 @dataclass(frozen=True)
@@ -64,7 +68,7 @@ def read_daily_totals(
 
 
 def ensure_output(target: Engine) -> None:
-    """Create the output table; refuse one with this name that somebody else made."""
+    """Create the output and lock tables; refuse an output table that somebody else made."""
     with target.begin() as connection:
         connection.execute(
             text(
@@ -72,18 +76,40 @@ def ensure_output(target: Engine) -> None:
                 "orders INTEGER NOT NULL, revenue NUMERIC(18, 2) NOT NULL)"
             )
         )
+        connection.execute(
+            text(
+                f"CREATE TABLE IF NOT EXISTS {LOCK_TABLE} "
+                "(id INTEGER PRIMARY KEY, runs INTEGER NOT NULL)"
+            )
+        )
     columns = [column["name"] for column in inspect(target).get_columns(OUTPUT_TABLE)]
     if columns != ["sale_day", "orders", "revenue"]:
         raise RuntimeError(f"{OUTPUT_TABLE} exists with other columns: {columns}")
+
+
+def wait_for_turn(connection: Connection) -> None:
+    """Lock the one row of the lock table until this transaction ends.
+
+    A second run waits here while the first one is open. Locking the days themselves would
+    not be enough: a day without a published row has nothing to lock.
+    """
+    connection.execute(
+        text(
+            f"INSERT INTO {LOCK_TABLE} (id, runs) VALUES (1, 1) "
+            "ON DUPLICATE KEY UPDATE runs = runs + 1"
+        )
+    )
 
 
 def publish(source_engine: Engine, target: Engine, source: Source, first: date, last: date) -> int:
     """Replace the totals of ``first`` to ``last`` and return the number of days written."""
     if first > last:
         raise ValueError(f"the range ends before it starts: {first} to {last}")
-    with source_engine.connect() as connection:
-        rows = read_daily_totals(connection, source, first, last)
     with target.begin() as connection:
+        # Read only after the lock: a run that waited then sees what changed in the meantime.
+        wait_for_turn(connection)
+        with source_engine.connect() as source_connection:
+            rows = read_daily_totals(source_connection, source, first, last)
         # Delete the range, not only the days that have rows: a day whose orders are all gone
         # must disappear too. If the INSERT fails, the DELETE is rolled back with it.
         connection.execute(
@@ -105,13 +131,13 @@ def show_output(target: Engine) -> None:
 
 def drop_tables(engine: Engine) -> None:
     with engine.begin() as connection:
-        for table in (OUTPUT_TABLE, SAMPLE_TABLE):
+        for table in TABLES:
             connection.execute(text(f"DROP TABLE IF EXISTS {table}"))
 
 
 def walkthrough(engine: Engine) -> None:
-    """Run, rerun and correct a range on sample rows, then remove both tables."""
-    taken = [name for name in (OUTPUT_TABLE, SAMPLE_TABLE) if inspect(engine).has_table(name)]
+    """Run, rerun and correct a range on sample rows, then remove the tables."""
+    taken = [name for name in TABLES if inspect(engine).has_table(name)]
     if taken:
         raise RuntimeError(
             f"the walkthrough needs {', '.join(taken)} for itself; it exists already"
