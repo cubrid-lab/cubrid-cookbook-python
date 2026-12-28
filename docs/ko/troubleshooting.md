@@ -7,8 +7,16 @@
 보세요.
 
 명령은 [입문 튜토리얼](first-cubrid.md)과 [시작하기](getting-started.md)가 쓰는 저장소 루트의
-실습 환경을 기준으로 합니다. FastAPI와 SQLAlchemy 빠른 시작에는 별도의 실습 환경이 있으니, 같은
-명령을 그 폴더에서 실행하거나 각 페이지의 목록을 보세요.
+실습 환경을 기준으로 합니다. FastAPI와 SQLAlchemy 빠른 시작에는 별도의 실습 환경이 있고 `scripts`
+폴더가 없습니다. 이 경우 `docker compose` 명령은 빠른 시작 폴더에서 실행하되, 이 페이지에서 실습
+환경을 시작하거나 `python scripts/wait_for_cubrid.py`를 실행하는 곳에서는 대신 다음 명령을 실행하세요.
+
+```bash
+docker compose up -d --wait cubrid
+```
+
+데이터베이스가 실행 중이 아니면 시작하고, 데이터베이스가 응답하면 오류 없이 끝납니다. 그 실습 환경의
+다른 해결 방법은 각 빠른 시작 페이지에 있습니다.
 
 대부분의 문제는 다음 두 가지로 확인할 수 있습니다. 저장소 폴더에서 실행하세요.
 
@@ -17,17 +25,19 @@ docker compose ps                     # 실습 환경이 실행 중인지, 어�
 python scripts/wait_for_cubrid.py     # 데이터베이스가 응답하는지
 ```
 
-두 번째 명령이 `CUBRID is ready: the in-container csql query passed.`로 끝나면
+준비 확인이 `CUBRID is ready: the in-container csql query passed.`로 끝나면
 데이터베이스는 정상입니다. 문제는 Python 환경이나 접속 설정에 있습니다.
 
 ## Docker가 실습 환경을 시작하지 못함
 
-**증상:** `docker: command not found`가 나오거나 `docker compose version`이 실패합니다.
+**증상:** `docker: command not found`가 나오거나, `docker compose version`이 실패하거나, 명령이
+`failed to connect to the docker API`(이전 버전은 `Cannot connect to the Docker daemon`)로 멈춥니다.
 
 **원인:** Docker나 Compose v2가 설치되지 않았거나, Docker 데몬이 실행 중이 아닙니다.
 
 **해결:** Compose v2가 포함된 [Docker](https://docs.docker.com/get-docker/)를 설치하고
-실행하세요. `docker compose version`이 버전을 출력해야 합니다.
+실행하세요. `docker compose version`이 버전을 출력해야 합니다. 이 명령은 데몬이 실행 중이 아니어도
+버전을 출력하므로 `docker info`도 실행하세요. 오류 없이 끝나야 합니다.
 
 ## 33000 포트가 이미 사용 중
 
@@ -64,7 +74,8 @@ python scripts/wait_for_cubrid.py     # 데이터베이스가 응답하는지
 컨테이너의 이름은 다릅니다. **데이터는 그대로 있습니다.**
 
 **해결:** [시작하기](getting-started.md)의 "2026년 10월 실습 환경 변경 전에 만든 실습 환경"을
-따라 하세요. `make docker-clean`과 `docker compose down -v`는 데이터를 지우므로 실행하지 마세요.
+따라 하세요. 빠른 시작의 실습 환경이라면 대신 그 빠른 시작 페이지의 `-353` 항목을 따라 하세요.
+`make docker-clean`과 `docker compose down -v`는 데이터를 지우므로 실행하지 마세요.
 
 ## Apple Silicon
 
@@ -117,9 +128,30 @@ python scripts/wait_for_cubrid.py
 `CUBRID_VERSION`은 전에 실습 환경을 시작할 때 쓴 값을 쓰고, 쓰지 않았다면 빼세요. 예제는
 `localhost:33000`에 접속하므로, `CUBRID_TEST_PORT`로 포트를 옮겼다면 찾지 못합니다.
 
-## 데이터베이스나 로그인이 거부됨
+## Failed to connect to database server
 
-**증상:** CUBRID에는 접속되지만 데이터베이스 이름, 사용자, 비밀번호에 대한 오류가 나옵니다.
+**증상:** `pycubrid.exceptions.DatabaseError: Failed to connect to database server, 'testdb', on the following host(s): ... (errno=-677, ...)`가
+나옵니다.
+
+**원인:** CUBRID 브로커는 응답하지만 데이터베이스 `testdb`가 응답하지 않습니다. 브로커가
+데이터베이스보다 먼저 시작되므로, 실습 환경을 시작하거나 재시작한 직후 잠깐은 정상입니다. 계속
+나온다면 데이터베이스가 열리지 않았거나, `testdb`가 없는 다른 CUBRID 서버가 33000 포트에서 응답하고
+있는 것입니다.
+
+**해결:** 먼저 준비 확인이 끝나기를 기다린 뒤 스크립트를 다시 실행하세요.
+
+```bash
+python scripts/wait_for_cubrid.py
+```
+
+준비 확인이 실패하면 위의 "데이터베이스가 준비되지 않음"을 보세요. 준비 확인은 통과하는데 오류가
+계속되면 스크립트가 다른 서버에 접속하고 있을 가능성이 크니 위의 "33000 포트가 이미 사용 중"을
+보세요.
+
+## 로그인이 거부됨
+
+**증상:** `User "..." is invalid. (errno=-165, ...)`나
+`Incorrect or missing password. (errno=-171, ...)`가 나옵니다.
 
 **원인:** 33000 포트에서 다른 CUBRID 서버가 응답하고 있습니다. 예제는 실습 환경의 설정인
 데이터베이스 `testdb`, 사용자 `dba`, 빈 비밀번호를 가정합니다.

@@ -7,8 +7,16 @@ the fix. For SQL that CUBRID itself handles differently, see the
 The commands are for the lab in the repository root, which the
 [beginner tutorial](quickstart/first-cubrid/README.md) and
 [Getting Started](GETTING_STARTED.md) use. The FastAPI and SQLAlchemy
-quickstarts have a lab of their own: run the same commands in their folder, or
-use the list on their page.
+quickstarts have a lab of their own and no `scripts` folder. For them, run the
+`docker compose` commands in the quickstart's folder, with one change: where this
+page starts the lab or runs `python scripts/wait_for_cubrid.py`, run this instead:
+
+```bash
+docker compose up -d --wait cubrid
+```
+
+It starts the database if it is not running, and returns without an error when
+the database answers. The quickstart's own page lists more fixes for its lab.
 
 Most problems show up in one of these two checks. Run them from the
 repository folder:
@@ -18,19 +26,22 @@ docker compose ps                     # is the lab running, and on which port?
 python scripts/wait_for_cubrid.py     # does the database answer?
 ```
 
-If the second one ends with `CUBRID is ready: the in-container csql query passed.`,
+If the readiness check ends with `CUBRID is ready: the in-container csql query passed.`,
 the database is fine and the problem is in your Python environment or the
 connection settings.
 
 ## Docker does not start the lab
 
-**You see** `docker: command not found`, or `docker compose version` fails.
+**You see** `docker: command not found`, `docker compose version` fails, or a
+command stops with `failed to connect to the docker API` (older versions:
+`Cannot connect to the Docker daemon`).
 
 **Cause:** Docker or Compose v2 is not installed, or the Docker daemon is not
 running.
 
 **Fix:** install [Docker](https://docs.docker.com/get-docker/) with Compose v2
-and start it. `docker compose version` must print a version.
+and start it. `docker compose version` must print a version. It does so without a
+running daemon too, so also run `docker info`: it must end without an error.
 
 ## Port 33000 is already in use
 
@@ -69,6 +80,7 @@ database, and the new container has another one. **Your data is still there.**
 
 **Fix:** follow
 [A lab created before the October 2026 lab changes](GETTING_STARTED.md#a-lab-created-before-the-october-2026-lab-changes).
+For a quickstart's lab, follow the `-353` entry on the quickstart's page instead.
 Do not run `make docker-clean` or `docker compose down -v`: both delete the data.
 
 ## Apple Silicon
@@ -127,10 +139,30 @@ Use the `CUBRID_VERSION` you started the lab with before, or leave it out if you
 used none. The examples connect to `localhost:33000`; if you moved the lab with
 `CUBRID_TEST_PORT`, they do not find it.
 
-## The database or the login is refused
+## Failed to connect to database server
 
-**You see** a connection that reaches CUBRID, followed by an error about the
-database name, the user or the password.
+**You see** `pycubrid.exceptions.DatabaseError: Failed to connect to database server, 'testdb', on the following host(s): ... (errno=-677, ...)`.
+
+**Cause:** the CUBRID broker answers, but the database `testdb` does not. The
+broker starts before the database, so this is normal for a short time after the
+lab starts or restarts. If it stays, the database did not open, or another CUBRID
+server without a `testdb` answers on port 33000.
+
+**Fix:** wait for the readiness check first, then run your script again:
+
+```bash
+python scripts/wait_for_cubrid.py
+```
+
+If the check fails, see
+[The database never becomes ready](#the-database-never-becomes-ready). If it
+passes and the error stays, your script probably reaches another server: see
+[Port 33000 is already in use](#port-33000-is-already-in-use).
+
+## The login is refused
+
+**You see** `User "..." is invalid. (errno=-165, ...)` or
+`Incorrect or missing password. (errno=-171, ...)`.
 
 **Cause:** another CUBRID server answers on port 33000. The examples expect the
 lab's settings: database `testdb`, user `dba`, empty password.
