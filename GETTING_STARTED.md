@@ -15,7 +15,7 @@ python3 -m venv .venv          # Python 3.11 or later
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 ```
 
-The clone is what step 0 and paths 1 and 2 run: `make docker-up` and the example scripts live in it, not in the PyPI packages. The virtual environment also keeps the `pip install` commands below from failing with `externally-managed-environment` on Debian, Ubuntu and Homebrew Pythons. 
+The clone is what step 0 and paths 1 and 2 run: `make docker-up` and the example scripts live in it, not in the PyPI packages. The virtual environment also keeps the `pip install` commands below from failing with `externally-managed-environment` on Debian, Ubuntu and Homebrew Pythons.
 
 Optional environment overrides are documented in [`.env.example`](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/.env.example), which lists which examples read `CUBRID_*` or `DATABASE_URL` from the exported environment and which have fixed connection settings in code.
 
