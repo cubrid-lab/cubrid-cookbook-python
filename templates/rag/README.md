@@ -84,6 +84,20 @@ Index only documents that **everyone who can reach the API may read**. The
 example has no user accounts and no document permissions; see
 [Security and production gaps](#security-and-production-gaps).
 
+The table must be in the **same database** as the pipeline's own tables, because
+`ingest.py` uses one server and database for both. These variables select it, and
+the account that creates and writes the `cookbook_rag_demo_*` tables:
+
+| Variable | Default (the example's own container) |
+|---|---|
+| `CUBRID_HOST`, `CUBRID_PORT` | `127.0.0.1`, `33000` |
+| `CUBRID_DATABASE` | `testdb` |
+| `CUBRID_USER`, `CUBRID_PASSWORD` | `dba`, empty |
+
+For any other database, set all five, and do not use `dba`: an account made with
+`CREATE USER` can create the pipeline's tables as its own. The pipeline stores a
+copy of the document text there. Start `uvicorn` with the same five values.
+
 Try the mapping on a disposable database first. As `dba`:
 
 ```sql
@@ -117,17 +131,24 @@ python ingest.py
 Start `uvicorn` with the same `RAG_CORPUS_NOTE`; it replaces the sentence that
 tells the model that the documents are fictional.
 
-- **IDs:** the ID column identifies a document. If a row's title, text or source
-  changes, the next `ingest.py` replaces that document.
+- **IDs:** the table name, in upper or lower case, and the ID column identify a
+  document. If a row's title, text or source changes, the next `ingest.py` replaces
+  that document. If you change `RAG_SOURCE_TABLE` to another name, also to
+  `handbook_pages` without the owner, every document is added again: start over
+  first.
 - **Text in a `CLOB`, or in several columns:** map a view, for example
   `CREATE VIEW handbook_docs AS SELECT page_no, heading, CLOB_TO_CHAR(body_clob) AS body, page_url FROM ...`,
-  and grant `SELECT` on the view. Every column needs a value; an empty title,
-  text or source stops the ingest.
+  and grant `SELECT` on the view.
+- **Values:** every column needs a value; an empty title, text or source stops the
+  ingest. A title can have up to 200 characters and a source reference up to 300.
+  On CUBRID 11 a longer one stops the ingest too, and the documents before it are
+  already stored. Shorten long values in a view, for example with
+  `SUBSTR(heading, 1, 200) AS heading`.
 - **Refresh:** run `ingest.py` again after a change. It reads the whole table each
   time and does not remove documents whose rows are gone.
 - **Start over:** the sample documents and yours share the same index. To remove
   everything that the pipeline wrote and leave your table alone, drop its two
-  tables and the vector collection, then ingest again:
+  tables as the `CUBRID_USER` account, and the vector collection, then ingest again:
 
   ```sql
   DROP TABLE cookbook_rag_demo_chunks;
