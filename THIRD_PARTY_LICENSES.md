@@ -43,9 +43,11 @@ inventory, not legal advice.
 
 ## Dependencies versus material stored in this repository
 
-This repository publishes no package. It distributes example source code that
-users install dependencies for themselves; it does not bundle or redistribute
-any dependency.
+This repository publishes no package: there is no wheel, sdist or application
+image. It distributes example source code, and users install the dependencies
+themselves, so the repository source contains no dependency. The published
+documentation site is different: it serves files of its theme, listed under
+"Material served by the documentation site" below.
 
 Third-party material actually stored in the repository:
 
@@ -62,8 +64,31 @@ Third-party material actually stored in the repository:
   third-party code and no third-party image asset. VHS, ffmpeg and Chrome are
   recording tools run locally and are not stored in or distributed from this
   repository.
-- No other image, font, video, stylesheet or script asset is stored in the
-  repository, and no third-party source code is vendored.
+- No other third-party image, font, video, stylesheet or script asset is stored
+  in the repository, and no third-party source code is vendored.
+
+Project-owned site asset: `docs/stylesheets/brand.css` is written by this project
+and covered by the repository's own license.
+
+## Material served by the documentation site
+
+`mkdocs build` writes the site published at
+<https://cubrid-lab.github.io/cubrid-cookbook-python/>. These files are not
+committed to this repository, but the site serves them:
+
+- **Material for MkDocs** (`mkdocs-material`, MIT): the theme's JavaScript and
+  CSS under `assets/`, including its search worker. The JavaScript bundle names
+  clipboard.js (MIT) in its own notice, and icons drawn into the pages carry the
+  Font Awesome Free notice (icons under CC BY 4.0).
+- **lunr language files** under `assets/javascripts/lunr/`, copied by the theme:
+  the lunr-languages files name the Mozilla Public License in their headers.
+
+The pages also link these assets from other hosts, so the site build does not
+contain them:
+
+- the logo and favicon, from a pinned commit of the project-owned
+  [`cubrid-lab/brand`](https://github.com/cubrid-lab/brand) repository;
+- the Roboto and Roboto Mono web fonts, from Google Fonts.
 
 ## License categories
 
