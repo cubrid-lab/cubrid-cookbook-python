@@ -81,7 +81,7 @@ Connected to database: testdb
 
 대신 `failed to connect to CUBRID broker`가 나오면 실습 환경이 실행 중이 아니거나 아직
 준비되지 않은 것입니다. [첫 페이지](first-cubrid.md)의 "2. 실습 환경 준비"로 돌아가 준비
-확인을 다시 실행하세요.
+확인을 다시 실행하세요. 다른 오류는 [처음 실행할 때 생기는 문제](troubleshooting.md)를 보세요.
 
 ## 프로그램이 한 일
 

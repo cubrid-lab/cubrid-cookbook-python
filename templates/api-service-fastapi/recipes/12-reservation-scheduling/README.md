@@ -72,5 +72,4 @@ CUBRID_TEST_URL="cubrid+pycubrid://dba@localhost:33000/testdb" pytest tests/test
 ```
 
 The live run also starts two overlapping bookings at the same moment on separate
-connections and checks that exactly one is stored. That test is skipped on
-SQLite, whose fallback shares a single connection.
+connections and checks that exactly one is stored.

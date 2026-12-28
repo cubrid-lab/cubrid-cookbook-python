@@ -101,7 +101,7 @@ def test_same_slot_booked_again_rejected_409(client: TestClient) -> None:
 
 @pytest.mark.skipif(
     not os.getenv("CUBRID_TEST_URL"),
-    reason="needs a live CUBRID: the SQLite fallback shares one connection, so nothing can race",
+    reason="needs a live CUBRID",
 )
 def test_concurrent_overlapping_bookings_one_wins(
     engine: Engine, monkeypatch: pytest.MonkeyPatch

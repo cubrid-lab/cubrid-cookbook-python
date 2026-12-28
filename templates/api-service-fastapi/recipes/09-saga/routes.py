@@ -156,12 +156,39 @@ def create_order(payload: OrderCreate, db: Session = Depends(get_db)):
     return order
 
 
+def _require_run(db: Session, order_id, run_version: int) -> None:
+    """Stop with 409 unless this run still holds the order; lock the order if it does.
+
+    /recover cannot see whether a run has crashed or is only slow. When it resets
+    the order of a slow run, that run must not store another step. The UPDATE
+    changes no state: it takes the row lock, so /recover waits until the step that
+    follows is committed.
+    """
+    owned = cast(
+        Any,
+        db.execute(
+            update(Order)
+            .where(
+                and_(
+                    Order.id == order_id, Order.version == run_version, Order.state == "processing"
+                )
+            )
+            .values(state="processing")
+        ),
+    )
+    if owned.rowcount != 1:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="another run took over this order")
+
+
 @router.post("/orders/{order_key}/execute", response_model=OrderOut)
 def execute_order(order_key: str, db: Session = Depends(get_db)):
     order = _get_order_or_404(db, order_key)
     if order.state in {"completed", "compensated"}:
         return order
 
+    # The claim raises the version, so this number identifies this run.
+    run_version = order.version + 1
     claim = cast(
         Any,
         db.execute(
@@ -189,6 +216,7 @@ def execute_order(order_key: str, db: Session = Depends(get_db)):
     if "reserve_inventory" in done_steps:
         completed_steps.append("reserve_inventory")
     else:
+        _require_run(db, order.id, run_version)
         inventory = db.query(InventoryItem).filter(InventoryItem.sku == order.sku).first()
         if inventory is None:
             db.execute(
@@ -248,6 +276,7 @@ def execute_order(order_key: str, db: Session = Depends(get_db)):
     if "charge_payment" in done_steps:
         completed_steps.append("charge_payment")
     else:
+        _require_run(db, order.id, run_version)
         payment = (
             db.query(PaymentAccount).filter(PaymentAccount.client_id == order.client_id).first()
         )
@@ -306,6 +335,7 @@ def execute_order(order_key: str, db: Session = Depends(get_db)):
         completed_steps.append("charge_payment")
         db.commit()
 
+    _require_run(db, order.id, run_version)
     db.execute(
         update(SagaStep)
         .where(and_(SagaStep.order_id == order.id, SagaStep.step_name == "confirm_shipment"))

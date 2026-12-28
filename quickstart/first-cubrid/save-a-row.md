@@ -77,6 +77,8 @@ changing anything:
   means the table belongs to someone else. The tutorial changes nothing and
   will not drop it.
 
+For a connection or package error, see [first-run problems](../../TROUBLESHOOTING.md).
+
 ## Next step
 
 Undo a change before it is saved: [lesson 4, rollback](rollback.md).
