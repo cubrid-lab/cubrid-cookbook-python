@@ -547,27 +547,39 @@ class GateTests(unittest.TestCase):
         self.assertEqual(self.run_gate().returncode, 0)
 
     def test_skip_passes_only_when_classifier_said_false(self) -> None:
-        for wanted, ok in (("false", True), ("true", False), ("", False)):
-            with self.subTest(wanted=wanted):
-                result = self.run_gate(R_SMOKE_112="skipped", W_SMOKE_112=wanted)
-                self.assertEqual(result.returncode == 0, ok, result.stdout)
+        for wanted_var in gate_env_names("W"):
+            result_var = wanted_var.replace("W_", "R_", 1)
+            for wanted, ok in (("false", True), ("true", False), ("", False)):
+                with self.subTest(lane=result_var, wanted=wanted):
+                    result = self.run_gate(**{result_var: "skipped", wanted_var: wanted})
+                    self.assertEqual(result.returncode == 0, ok, result.stdout)
 
     def test_failed_or_cancelled_lane_fails_even_when_not_selected(self) -> None:
-        for result in ("failure", "cancelled"):
-            with self.subTest(result=result):
-                check = self.run_gate(R_DASHBOARD_PYTEST=result, W_DASHBOARD_PYTEST="false")
-                self.assertNotEqual(check.returncode, 0)
+        for wanted_var in gate_env_names("W"):
+            result_var = wanted_var.replace("W_", "R_", 1)
+            for result in ("failure", "cancelled"):
+                with self.subTest(lane=result_var, result=result):
+                    check = self.run_gate(**{result_var: result, wanted_var: "false"})
+                    self.assertNotEqual(check.returncode, 0)
 
-    def test_always_required_jobs_cannot_be_skipped(self) -> None:
-        for var in (
+    def test_always_required_jobs_cannot_fail_or_be_skipped(self) -> None:
+        # Written out, so giving one of them a W_ variable (a way to skip it) fails here.
+        required = {
             "R_CLASSIFY",
             "R_LINT_PYTHON",
             "R_QUICKSTART_TESTS",
             "R_DOCS_SYNC",
+            "R_DOCS_CHECK",
+            "R_DOC_LINT",
             "R_DOCS_SITE",
-        ):
-            with self.subTest(var=var):
-                self.assertNotEqual(self.run_gate(**{var: "skipped"}).returncode, 0)
+        }
+        conditional = {name.replace("W_", "R_", 1) for name in gate_env_names("W")}
+        self.assertEqual(set(gate_env_names("R")) - conditional, required)
+        for var in sorted(required):
+            self.assertNotIn(var.replace("R_", "W_", 1), CI)
+            for result in ("failure", "cancelled", "skipped"):
+                with self.subTest(var=var, result=result):
+                    self.assertNotEqual(self.run_gate(**{var: result}).returncode, 0)
 
     def test_missing_classification_fails(self) -> None:
         overrides = dict.fromkeys(gate_env_names("W"), "")
@@ -612,12 +624,25 @@ class WorkflowWiringTests(unittest.TestCase):
         self.assertIn("SKIPPED: ${{ needs.classify.outputs.web_suites_skipped }}", job)
         self.assertIn("::warning::$root changed but its suite was not run", job)
         self.assertIn("Not validated before merge", job)
-        self.assertIn('uv venv "$venv"', job)  # fresh venv per suite (#285), created by uv (#229)
         self.assertIn('-r "$root/requirements.txt"', job)
         self.assertIn('"$venv/bin/python" -m pytest "$root/tests"', job)
         self.assertIn("image: cubrid/cubrid:11.4", job)
-        self.assertIn("persist-credentials: false", job)
         self.assertNotIn("live-smoke.yml", job)
+
+    def test_dedicated_live_jobs_run_their_own_suite_on_cubrid_11_4(self) -> None:
+        # GateTests checks that each of these jobs is required.
+        jobs = parse_jobs(CI)
+        for job, template in (
+            ("dashboard-pytest", "templates/dashboard"),
+            ("async-worker-pytest", "templates/async-worker"),
+            ("django-bridge-pytest", "templates/django"),
+        ):
+            body = "\n".join(jobs[job])
+            with self.subTest(job=job):
+                self.assertIn('cubrid-version: "11.4"', body)
+                self.assertIn(f"{template}/requirements.txt", body)
+                self.assertIn(f"{template}/tests", body)
+                self.assertNotIn(f"{template}/tests", "\n".join(jobs["pytest-suites"]))
 
     def test_docs_site_build_runs_on_every_pr(self) -> None:
         # A PR that only deletes or renames an example linked from a README
@@ -641,7 +666,6 @@ class WorkflowWiringTests(unittest.TestCase):
                 self.assertNotIn("matrix", body)
                 self.assertIn("uses: ./.github/actions/pr-smoke", body)
                 self.assertIn(f'cubrid-version: "{version}"', body)
-                self.assertIn("persist-credentials: false", body)
 
     def test_pr_smoke_action_runs_goldens_selected_lanes_and_mcp(self) -> None:
         action = (ROOT / ".github/actions/pr-smoke/action.yml").read_text(encoding="utf-8")

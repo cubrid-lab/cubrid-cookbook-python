@@ -100,6 +100,63 @@ streamlit run 04_charts.py
 streamlit run 05_form_crud.py
 ```
 
+## Use your own table
+
+`02_filters.py` can show a table or view that you already have. It then only
+reads: it creates, seeds and drops nothing, and the reset button is gone. The
+page needs three columns, a date, a category and an amount, and you name yours
+in the environment.
+
+Try it on a sample first. Run this as `dba`, for example with `csql`, on a
+disposable database:
+
+```sql
+CREATE TABLE shop_orders (
+    order_no INT PRIMARY KEY,
+    ordered_at DATETIME,
+    product_group VARCHAR(40),
+    price NUMERIC(12, 2)
+);
+INSERT INTO shop_orders VALUES
+    (1, '2026-01-05 09:00:00', 'Books', 12.50),
+    (2, '2026-01-31 23:59:59', 'Books', 7.25),
+    (3, '2026-02-01 00:00:00', 'Books', 100.00),
+    (4, '2026-01-10 12:00:00', 'Games', 59.90);
+CREATE USER dashboard_reader PASSWORD 'choose-a-password';
+GRANT SELECT ON shop_orders TO dashboard_reader;
+```
+
+Then start the page with the reader account and your names. Without
+`DATABASE_URL` the page stops, because the default account is the lab's `dba`:
+
+```bash
+export DATABASE_URL='cubrid+pycubrid://dashboard_reader:choose-a-password@localhost:33000/testdb'
+export DASHBOARD_SOURCE=dba.shop_orders
+export DASHBOARD_DATE_COLUMN=ordered_at
+export DASHBOARD_CATEGORY_COLUMN=product_group
+export DASHBOARD_AMOUNT_COLUMN=price
+streamlit run 02_filters.py
+```
+
+The page opens with 4 rows and a total of 179.65. Choose **Books** and set
+**To** to January 31, 2026: it shows 2 rows and 19.75. A range without rows shows
+"No rows match these filters."
+
+- **Same filters everywhere:** the count, the total and the table use one `WHERE`
+  clause in one transaction. The table stops at the newest 200 rows; the count and
+  the total cover all of them.
+- **Whole last day:** the range ends before the day after **To**, so a `DATETIME`
+  column keeps rows from late in the evening.
+- **Names:** the owner comes before the table (`dba.shop_orders`) when another
+  account owns it. On CUBRID 10.2 and 11.0 write the table name alone. Names are
+  checked, because a table or column name cannot be a bound parameter.
+- **A view works too**, for example to join tables or to hide columns. Grant
+  `SELECT` on the view only.
+- **Not covered:** rows with an empty category count under **(all)** but cannot be
+  chosen, and the default range is the year 2026. Edit `show_source()` for both.
+
+Remove the sample with `DROP TABLE shop_orders; DROP USER dashboard_reader;`.
+
 ## Notes
 
 - On first run, each recipe ensures demo tables exist and seeds sample rows when empty.
