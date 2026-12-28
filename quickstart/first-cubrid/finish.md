@@ -159,6 +159,10 @@ Choose how much to remove; run these from `cubrid-cookbook-python`:
 `docker-compose.yml` names. It does not touch other containers or volumes. To
 leave the Python environment, run `deactivate`.
 
+If you started this lab with a version of your own, for example
+`CUBRID_VERSION=11.4 docker compose up -d`, use the same command to start it
+again. Without the variable, Compose starts CUBRID 11.2 with its own database.
+
 ## What next?
 
 - **More SQL with pycubrid**: the [pycubrid fundamentals](../../fundamentals/pycubrid/README.md)

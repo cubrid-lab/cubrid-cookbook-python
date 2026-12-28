@@ -157,6 +157,9 @@ Ctrl-C를 눌렀거나 터미널이 닫혔다면:
 `docker compose down -v`는 `docker-compose.yml`에 이름이 적힌 이 실습 환경의 볼륨만
 지웁니다. 다른 컨테이너나 볼륨은 건드리지 않습니다. Python 환경에서 나오려면 `deactivate`를 실행하세요.
 
+`CUBRID_VERSION=11.4 docker compose up -d`처럼 버전을 직접 정해 시작했다면, 다시 시작할 때도
+같은 명령을 쓰세요. 변수를 빼면 Compose가 별도의 데이터베이스를 쓰는 CUBRID 11.2를 시작합니다.
+
 ## 다음 단계
 
 - **pycubrid로 SQL 더 익히기**: [pycubrid 기초 예제](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/fundamentals/pycubrid/README.md)는
