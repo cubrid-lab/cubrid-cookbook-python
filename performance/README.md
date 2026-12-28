@@ -23,13 +23,17 @@ Numbers are indicative for this host only; rerun the scripts on your own hardwar
 | bulk-insert | per-row COMMIT, 500 rows | 17.98 s (14.54–19.64), 28 rows/s (25–34) |
 | bulk-insert | COMMIT every 500 rows, 5,000 rows | 3.91 s (3.60–4.65), 1,279 rows/s (1,075–1,388) |
 | bulk-insert | single COMMIT, 5,000 rows | 3.39 s (3.36–3.84), 1,477 rows/s (1,301–1,489) |
-| connection-pooling | `NullPool`, 50 x `SELECT 1` | 293 ms total, 5.9 ms/query (5.6–5.9) |
+| connection-pooling | `NullPool` with a new engine per query, 50 x `SELECT 1`² | 293 ms total, 5.9 ms/query (5.6–5.9) |
 | connection-pooling | pool_size=5, 50 x `SELECT 1` | 40 ms total, 0.8 ms/query (0.8–0.9) |
 | connection-pooling | speedup | 7.2x (6.2–7.3) |
 
 ¹ This row replaces `SELECT *` + `fetchall()` (50 ms), which ran the same query as the 5-column
 `fetchall()` row because the test table has only those 5 columns. It was measured on the same host
 with pycubrid 1.12.0; the other rows are the pycubrid 1.10.0 runs above.
+
+² The time covers a new engine **and** a new connection for every query. Since 2026-12-28 the script also runs
+`NullPool` on one reused engine, which leaves only the connection cost; see the
+[three-way measurement](./connection-pooling/README.md#problem).
 
 Not re-measured (the scripts do not cover them; new benchmarks are out of scope): the "Before / After"
 driver-optimization table and the row-count scaling table below are historical.
@@ -97,7 +101,7 @@ make verify-performance   # JUnit report and summary: .live-evidence/performance
 
 `performance/tests/test_benchmarks.py` runs each `benchmark.py` with a time limit and checks that it exits 0,
 prints every comparison line with a finite, nonnegative time, ran its whole workload (10,000 fetched rows per
-strategy; 500, 5,000 and 5,000 stored rows; 50 connections without a pool and 1 to 5 with one) and printed no
+strategy; 500, 5,000 and 5,000 stored rows; 50 connections in both scenarios without a pool and 1 to 5 with one) and printed no
 error. It also makes `fetch-optimization` and `bulk-insert` fail on purpose after they create their table and
 checks that the table is dropped anyway, and that an unrelated table is unchanged after each run.
 The bulk-insert test also creates an owned sentinel at the benchmark's fixed name
@@ -122,7 +126,7 @@ the pull-request lane; its JUnit report and summary are in the `live-evidence-*`
 
 1. **≤ 500 rows** (historical, pycubrid 0.5.0): Network + server time dominates — client-side optimization has minimal effect
 2. **≥ 1,000 rows**: Fetch parsing was 60%+ of total time (historical, pycubrid 0.5.0 data) — SELECT only needed columns (2 vs 5 columns: 28 vs 52 ms for 10K rows on 1.10.0)
-3. **Connections**: a query on a fresh connection took ~5.9 ms vs ~0.8 ms pooled (pycubrid 1.10.0, 2026-10-09) — pooling is essential
+3. **Connections**: a query on a fresh engine and connection took ~5.9 ms vs ~0.8 ms pooled (pycubrid 1.10.0, 2026-10-09) — keep one engine per process and let it pool connections
 4. **Transactions**: INSERT + COMMIT per row ran at ~28 rows/s vs ~1,279 rows/s with a COMMIT every 500 rows (pycubrid 1.10.0, 2026-10-09) — batch your COMMITs
 
 ---
