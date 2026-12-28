@@ -1,0 +1,11 @@
+First run, January and then February:
+  {{DATE}}  orders=2  revenue=20.00
+  {{DATE}}  orders=1  revenue=40.00
+  {{DATE}}  orders=1  revenue=99.90
+January again, nothing changed:
+  {{DATE}}  orders=2  revenue=20.00
+  {{DATE}}  orders=1  revenue=40.00
+  {{DATE}}  orders=1  revenue=99.90
+January again, after one price and one deleted order were corrected:
+  {{DATE}}  orders=2  revenue=17.50
+  {{DATE}}  orders=1  revenue=99.90
