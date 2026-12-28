@@ -105,49 +105,31 @@ reservation, the payment hold) in the same transaction that marks the step
 `POST /orders/{order_key}/recover` puts such an order back to `pending`, but only
 after it has been `processing` for longer than `timeout_seconds` (default 300); a
 younger order returns 409. The reset is a conditional UPDATE on the order's
-version and state. The age is measured from the order's last update, and the step
-commits do not touch the order, so a run that is still active after
-`timeout_seconds` can be reset. Pick a timeout well above the longest run.
+version and state. The age is measured from the order's last update: the claim by
+`execute`, or the start of the last step that was stored.
 
 Calling `execute` again then resumes the saga: steps already marked `done` are
-skipped, not repeated. So each step takes effect exactly once, provided that the
-first run has ended. If a later step fails, the skipped steps are compensated like
-any other completed step.
+skipped, not repeated. So each step takes effect exactly once. If a later step
+fails, the skipped steps are compensated like any other completed step.
 
 ### If the first run may still be active
 
 `recover` looks only at the age of the order. It cannot see whether the first run
-has crashed or is only slow. If it resets an order whose run is still active, the
-next `execute` starts a second run of the same order. Then both runs can reserve
-the stock and hold the money, or both can undo the same step: in a test, an order
-for 1200 cents held 2400.
+has crashed or is only slow, so it can reset an order whose run is still active.
+The next `execute` then starts a second run of the same order.
 
-A long timeout makes this less likely, but does not rule it out. The caller also
-chooses `timeout_seconds`, and the endpoint has no sign-in. To be safe, do one of
-these:
+The first run notices this. Before each step, `_require_run` in `routes.py` checks
+that the order still has the version that this run gave it. The check also locks the
+order until the step is committed, so `recover` waits for a step that is being
+stored. A run that was replaced stops with 409, `another run took over this order`,
+and changes nothing more. The second run completes or compensates the order.
 
-- **Call `recover` only when you know that the run has ended,** for example after
-  the application process that ran it has stopped. Do not let clients call it.
-- **Let a run stop when it has lost the order.** Add this check to `routes.py`:
+What this means for a caller:
 
-  ```python
-  def _require_run(db: Session, order_id, run_version: int) -> None:
-      owned = db.execute(
-          update(Order)
-          .where(Order.id == order_id, Order.version == run_version, Order.state == "processing")
-          .values(state="processing")
-      )
-      if owned.rowcount != 1:
-          db.rollback()
-          raise HTTPException(status_code=409, detail="another run took over this order")
-  ```
-
-  In `execute_order`, set `run_version = order.version + 1` before the claim. Call
-  `_require_run(db, order.id, run_version)` first in the `else:` branch of
-  `reserve_inventory`, first in the `else:` branch of `charge_payment`, and before
-  the updates of `confirm_shipment`. The check locks the order until the step is
-  committed, so `recover` waits for the step, and a run that was replaced stops with
-  409 and changes nothing more. The recipe does not contain this check.
+- After this 409, read `GET /orders/{order_key}` for the result. The order itself
+  may well be completed.
+- A timeout above the longest run avoids needless second runs. The caller chooses
+  `timeout_seconds`, and the endpoint has no sign-in, so do not let clients call it.
 
 ## Adapt it to your own schema
 
@@ -194,7 +176,8 @@ Four things need care:
 
 - **`version`** must exist on orders, products and accounts, start at 1 and never
   be `NULL`: a `NULL` stays `NULL` when it is raised, so the check would no longer
-  notice that another request changed the row.
+  notice that another request changed the row. On orders, let only the recipe raise
+  it: a run stops with 409 when its order has another version.
 - **`orders.updated_at`** must stay, be `NOT NULL` and hold UTC. `recover` measures
   the age of a run from it, and resets the order without an age check when it is
   `NULL`. It must change when `execute` claims the order; the model does that with
@@ -282,15 +265,14 @@ returns the `compensated` order and changes nothing.
   indexes), and that a step's effect and its `done` mark are stored together (one
   transaction).
 - **The recipe's conditional updates:** stock and balance do not go below zero,
-  and two `execute` calls do not run one order at the same time, **unless `recover`
-  is called while a run is still active**. Then stock and money can be taken or
-  given back twice; see
+  and only one run at a time can store the steps of an order. This also holds when
+  `recover` is called while a run is still active; see
   [If the first run may still be active](#if-the-first-run-may-still-be-active).
 - **You:** the pause between steps is visible. After a crash the stock stays
   reserved until somebody calls `recover` and then `execute`; nothing here calls
-  them for you. Make sure that the crashed run has ended before you call
-  `recover`. A payment provider or a carrier outside this database needs its own
-  idempotency key and its own compensation.
+  them for you. A payment provider or a carrier outside this database needs its own
+  idempotency key and its own compensation: the check above cannot take back a call
+  that a replaced run has already sent.
 - A `version conflict` ends an order as `compensated` although stock or money may
   be enough, because another order changed the row in that moment. Create a new
   order for a retry.
