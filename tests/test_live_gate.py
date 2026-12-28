@@ -254,6 +254,7 @@ class ManifestTests(unittest.TestCase):
             "templates/ai-agent/tests/test_live.py",
             "templates/dashboard/tests",
             "templates/async-worker/tests",
+            "templates/batch-etl/tests",
             "templates/django/tests",
         ):
             self.assertIn(path, seen)
@@ -775,25 +776,10 @@ class ResultsTests(MakeStubRunner):
 
 
 class WiringTests(unittest.TestCase):
-    def test_make_targets_default_to_the_gate_and_run_offline_tests(self) -> None:
+    def test_gate_is_on_by_default_and_make_test_runs_this_suite(self) -> None:
+        # What each verify target runs is checked in tests/test_make_commands.py.
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         self.assertIn("CUBRID_LIVE_GATE ?= 1", makefile)
-        for target in (
-            "verify-quickstart",
-            "verify-performance",
-            "verify-web",
-            "verify-django-celery",
-            "verify-ai-agent",
-            "verify-dashboard",
-            "verify-templates",
-            "verify-goldens",
-        ):
-            self.assertIn(f"\n{target}:", makefile)
-        self.assertIn("CUBRID_LIVE_GATE=1 $(PYTHON) scripts/live_gate.py --gate all", makefile)
-        # make test is one scripts/run_offline_tests.py run, which lists this suite (#437).
-        self.assertIn(
-            "scripts/run_offline_tests.py", makefile.split("\ntest:", 1)[1].split("\n\n")[0]
-        )
         self.assertIn(
             '_unittest("test_live_gate.py")',
             (ROOT / "scripts/run_offline_tests.py").read_text(encoding="utf-8"),

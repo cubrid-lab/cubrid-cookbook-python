@@ -118,6 +118,26 @@ python -m pytest tests/test_pool_retry_recipe.py -q
 
 These checks run in `make test`; the recipe's golden still needs live CUBRID validation.
 
+### Atomic counters with two writers
+
+`13_atomic_counters.py` records its events through one cursor. The opt-in tests in
+`tests/test_atomic_counters_live.py` run the same upsert from two connections and read the
+total from a third. They need a dedicated CUBRID database, create a table with a random name
+and drop it, and never touch `cookbook_counters`:
+
+```bash
+CUBRID_TEST_URL=cubrid+pycubrid://dba@localhost:33000/testdb \
+    python -m pytest fundamentals/pycubrid/tests -v -s
+```
+
+On CUBRID 11.4.7 and 11.2.9 with pycubrid 1.18.0, two writers that made 25 increments each
+always reached the full total, whether the row existed before or both tried to insert it
+first. While one transaction holds its increment uncommitted, the second writer waits, then
+adds to the committed value (or to the old value after a rollback). No run hit a deadlock or
+a lock timeout; the tests retry those a bounded number of times and print how often. Without
+`CUBRID_TEST_URL` the tests skip, and a skipped run is not evidence. They are not part of
+`make test`, `make verify` or CI.
+
 ## Code Highlights
 
 ### Connecting to CUBRID
