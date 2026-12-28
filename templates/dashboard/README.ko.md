@@ -87,6 +87,49 @@ streamlit run 04_charts.py
 streamlit run 05_form_crud.py
 ```
 
+## 내 테이블 사용하기
+
+`02_filters.py`는 이미 가지고 있는 테이블이나 뷰를 보여 줄 수 있습니다. 이때는 읽기만 합니다. 테이블을 만들거나 데이터를 넣거나 지우지 않고, 초기화 버튼도 나오지 않습니다. 날짜, 분류, 금액 열 세 개가 필요하며 열 이름은 환경 변수로 알려 줍니다.
+
+먼저 예제로 시험해 보세요. 지워도 되는 데이터베이스에서 `dba`로 실행합니다(예: `csql`).
+
+```sql
+CREATE TABLE shop_orders (
+    order_no INT PRIMARY KEY,
+    ordered_at DATETIME,
+    product_group VARCHAR(40),
+    price NUMERIC(12, 2)
+);
+INSERT INTO shop_orders VALUES
+    (1, '2026-01-05 09:00:00', 'Books', 12.50),
+    (2, '2026-01-31 23:59:59', 'Books', 7.25),
+    (3, '2026-02-01 00:00:00', 'Books', 100.00),
+    (4, '2026-01-10 12:00:00', 'Games', 59.90);
+CREATE USER dashboard_reader PASSWORD 'choose-a-password';
+GRANT SELECT ON shop_orders TO dashboard_reader;
+```
+
+그다음 읽기 전용 계정과 내 이름들로 페이지를 시작합니다.
+
+```bash
+export DATABASE_URL='cubrid+pycubrid://dashboard_reader:choose-a-password@localhost:33000/testdb'
+export DASHBOARD_SOURCE=dba.shop_orders
+export DASHBOARD_DATE_COLUMN=ordered_at
+export DASHBOARD_CATEGORY_COLUMN=product_group
+export DASHBOARD_AMOUNT_COLUMN=price
+streamlit run 02_filters.py
+```
+
+처음에는 4행과 합계 179.65가 보입니다. **Books**를 고르고 **To**를 2026년 1월 31일로 바꾸면 2행과 19.75가 보입니다. 해당하는 행이 없으면 "No rows match these filters."가 나옵니다.
+
+- **같은 조건:** 행 수, 합계, 표는 한 트랜잭션에서 같은 `WHERE` 절을 씁니다. 표는 최신 200행까지만 보여 주고, 행 수와 합계는 전체를 셉니다.
+- **마지막 날 전체 포함:** 범위는 **To** 다음 날 전까지라서 `DATETIME` 열의 늦은 저녁 데이터도 들어갑니다.
+- **이름:** 다른 계정이 소유한 테이블이면 소유자를 앞에 씁니다(`dba.shop_orders`). CUBRID 10.2와 11.0에서는 테이블 이름만 씁니다. 테이블과 열 이름은 바인드 매개변수로 넘길 수 없으므로 형식을 검사합니다.
+- **뷰도 됩니다.** 테이블을 조인하거나 열을 숨길 때 쓰세요. `SELECT` 권한은 뷰에만 줍니다.
+- **다루지 않는 것:** 분류가 비어 있는 행은 **All**에는 들어가지만 따로 고를 수 없고, 기본 범위는 2026년입니다. 둘 다 `show_source()`에서 고칠 수 있습니다.
+
+예제는 `DROP TABLE shop_orders; DROP USER dashboard_reader;`로 지웁니다.
+
 ## 참고
 
 - 첫 실행 시 각 레시피가 데모 테이블이 없으면 만들고, 비어 있으면 샘플 행을 넣습니다.

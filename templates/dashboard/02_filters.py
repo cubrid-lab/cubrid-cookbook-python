@@ -1,16 +1,31 @@
-"""Streamlit recipe: sidebar category and price filters with dynamic SQL WHERE clauses."""
+"""Streamlit recipe: sidebar category and price filters with dynamic SQL WHERE clauses.
+
+Set ``DASHBOARD_SOURCE`` to show a table or view that you already have instead of the demo
+data. The page then only reads: it creates, seeds and drops nothing. The README section
+"Use your own table" has the setup.
+"""
 
 from __future__ import annotations
 
 from datetime import date, timedelta
 
 import os
+import re
 import pandas as pd
 import streamlit as st
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "cubrid+pycubrid://dba@localhost:33000/testdb")
+
+# Your own table or view, such as "orders" or "sales_owner.orders", and the three columns
+# that the page needs from it.
+SOURCE = os.environ.get("DASHBOARD_SOURCE", "")
+DATE_COLUMN = os.environ.get("DASHBOARD_DATE_COLUMN", "sale_date")
+CATEGORY_COLUMN = os.environ.get("DASHBOARD_CATEGORY_COLUMN", "category")
+AMOUNT_COLUMN = os.environ.get("DASHBOARD_AMOUNT_COLUMN", "amount")
+DETAIL_LIMIT = 200
+
 PRODUCTS_TABLE = "cookbook_dashboard_products"
 SALES_TABLE = "cookbook_dashboard_sales"
 DEMO_PRODUCT_NAMES = (
@@ -237,9 +252,85 @@ def load_categories() -> list[str]:
     return ["All", *categories]
 
 
+def quote_name(name: str) -> str:
+    """Quote a table or column name from the settings.
+
+    Names cannot be bound as parameters, so only plain identifiers are accepted.
+    """
+    parts = name.split(".")
+    if len(parts) > 2 or not all(re.fullmatch(r"[^\W\d]\w*", part) for part in parts):
+        raise ValueError(f"not a table or column name: {name!r}")
+    return ".".join(f'"{part}"' for part in parts)
+
+
+def source_categories() -> list[str]:
+    category = quote_name(CATEGORY_COLUMN)
+    sql = text(
+        f"SELECT DISTINCT {category} FROM {quote_name(SOURCE)} "
+        f"WHERE {category} IS NOT NULL ORDER BY 1"
+    )
+    with get_engine().connect() as connection:
+        return ["All", *(str(row[0]) for row in connection.execute(sql))]
+
+
+def fetch_source(
+    category: str, first_day: date, last_day: date
+) -> tuple[int, object, pd.DataFrame]:
+    """Return the row count, the total amount and the newest rows for one set of filters.
+
+    Both statements share the same WHERE clause and one transaction, so the total always
+    belongs to the rows that the table is cut from. The day after ``last_day`` is excluded,
+    so a DATETIME column keeps the whole last day.
+    """
+    date_name, amount = quote_name(DATE_COLUMN), quote_name(AMOUNT_COLUMN)
+    scope = f"{date_name} >= :first_day AND {date_name} < :next_day"
+    params: dict[str, object] = {"first_day": first_day, "next_day": last_day + timedelta(days=1)}
+    if category != "All":
+        scope += f" AND {quote_name(CATEGORY_COLUMN)} = :category"
+        params["category"] = category
+
+    source = quote_name(SOURCE)
+    with get_engine().connect().execution_options(isolation_level="REPEATABLE READ") as connection:
+        row_count, total = connection.execute(
+            text(f"SELECT COUNT(*), COALESCE(SUM({amount}), 0) FROM {source} WHERE {scope}"),
+            params,
+        ).one()
+        details = pd.read_sql_query(
+            text(
+                f"SELECT {date_name}, {quote_name(CATEGORY_COLUMN)}, {amount} FROM {source} "
+                f"WHERE {scope} ORDER BY {date_name} DESC LIMIT {DETAIL_LIMIT}"
+            ),
+            connection,
+            params=params,
+        )
+    return int(row_count), total, details
+
+
+def show_source() -> None:
+    """Filter, total and detail rows of an existing table. Reads only."""
+    st.caption(f"Read-only view of {SOURCE}.")
+    category = st.sidebar.selectbox("Category", source_categories(), index=0)
+    first_day = st.sidebar.date_input("From", date(2026, 1, 1))
+    last_day = st.sidebar.date_input("To", date(2026, 12, 31))
+
+    row_count, total, details = fetch_source(category, first_day, last_day)
+    if row_count == 0:
+        st.info("No rows match these filters.")
+        return
+    left, right = st.columns(2)
+    left.metric("Rows", f"{row_count:,}")
+    right.metric("Total", f"{total:,}")
+    st.dataframe(details, use_container_width=True, hide_index=True)
+    if row_count > len(details):
+        st.caption(f"The table shows the newest {len(details)} rows; the totals cover all of them.")
+
+
 def main() -> None:
     st.set_page_config(page_title="02 Filters", layout="wide")
     st.title("02 Filters")
+    if SOURCE:
+        show_source()
+        return
     st.caption("Sidebar filters with st.selectbox, st.slider, and dynamic WHERE clause building.")
 
     seed_error = None
