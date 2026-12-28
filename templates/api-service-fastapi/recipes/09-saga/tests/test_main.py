@@ -1,8 +1,13 @@
+import os
 import sys
+import threading
+from collections.abc import Callable
 from pathlib import Path
 from importlib import import_module
+from typing import Any
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import inspect
 from sqlalchemy.engine import Engine
@@ -309,6 +314,118 @@ def test_resumed_run_compensates_the_step_it_skipped(client: TestClient):
     steps = {step["step_name"]: step["status"] for step in client.get("/orders/O-1/steps").json()}
     assert steps["reserve_inventory"] == "compensated"
     assert steps["charge_payment"] == "failed"
+
+
+class _PausedSession:
+    """A session that runs a hook before or after a given commit.
+
+    It stands for a slow run of ``execute``: commit 1 claims the order, commits 2
+    and 3 store the first two steps, commit 4 completes the order.
+    """
+
+    def __init__(self, hooks: dict[tuple[str, int], Callable[[], None]]) -> None:
+        self._db = app.state.testing_session_local()
+        self._hooks = hooks
+        self._commits = 0
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._db, name)
+
+    def commit(self) -> None:
+        self._commits += 1
+        self._hooks.get(("before", self._commits), lambda: None)()
+        self._db.commit()
+        self._hooks.get(("after", self._commits), lambda: None)()
+
+
+def _execute_with_pauses(hooks: dict[tuple[str, int], Callable[[], None]]) -> tuple[int, str]:
+    """Run ``execute`` for O-1 and return its status code and its state or error."""
+    db = _PausedSession(hooks)
+    try:
+        return 200, import_module("routes").execute_order("O-1", db=db).state
+    except HTTPException as exc:
+        return exc.status_code, exc.detail
+    finally:
+        db.close()
+
+
+COMPLETED = (5000, 200, "completed", (7, 3, 3800, 1200))
+NO_MONEY = (500, 422, "compensated", (10, 0, 500, 0))
+
+
+@pytest.mark.parametrize(
+    ("paused_after", "outcome"),
+    [
+        pytest.param(1, COMPLETED, id="after-claim"),
+        pytest.param(2, COMPLETED, id="after-reserve"),
+        pytest.param(3, COMPLETED, id="after-charge"),
+        pytest.param(1, NO_MONEY, id="after-claim-no-money"),
+        pytest.param(2, NO_MONEY, id="after-reserve-no-money"),
+    ],
+)
+def test_recover_during_an_active_run_applies_each_step_once(
+    client: TestClient, paused_after: int, outcome: tuple[int, int, str, tuple[int, ...]]
+):
+    """``recover`` and a second ``execute`` come in while the first run is only slow."""
+    cents, status, state, balances = outcome
+    _seed(client, qty=10, cents=cents)
+    _create_order(client, qty=3, total=1200)
+    second: list[int] = []
+
+    def recover_and_execute() -> None:
+        _force_processing("O-1", age_seconds=600)
+        recovered = client.post("/orders/O-1/recover", json={"timeout_seconds": 300})
+        assert recovered.json()["state"] == "pending"
+        second.append(client.post("/orders/O-1/execute").status_code)
+
+    first = _execute_with_pauses({("after", paused_after): recover_and_execute})
+
+    assert _balances() == balances
+    assert second == [status]
+    assert first == (409, "another run took over this order")
+    assert client.get("/orders/O-1").json()["state"] == state
+
+
+@pytest.mark.skipif(
+    not os.getenv("CUBRID_TEST_URL"), reason="needs row locks: set CUBRID_TEST_URL to run it"
+)
+@pytest.mark.parametrize("step_commit", [2, 3], ids=["reserve", "charge"])
+def test_recover_waits_for_the_step_that_is_being_stored(client: TestClient, step_commit: int):
+    """``recover`` comes in when a step has changed the stock or the money, but not committed."""
+    _seed(client, qty=10, cents=5000)
+    _create_order(client, qty=3, total=1200)
+    recovered: list[int] = []
+    second: list[int] = []
+    waited: list[bool] = []
+
+    def recover_and_execute() -> None:
+        recovered.append(
+            client.post("/orders/O-1/recover", json={"timeout_seconds": 300}).status_code
+        )
+        second.append(client.post("/orders/O-1/execute").status_code)
+
+    other = threading.Thread(target=recover_and_execute)
+
+    def start_other() -> None:
+        other.start()
+        other.join(2)
+        waited.append(not recovered)
+
+    try:
+        first = _execute_with_pauses(
+            {
+                ("after", step_commit - 1): lambda: _force_processing("O-1", age_seconds=600),
+                ("before", step_commit): start_other,
+            }
+        )
+    finally:
+        other.join(30)
+
+    assert _balances() == (7, 3, 3800, 1200)
+    assert waited == [True]
+    assert (recovered, second) == ([200], [200])
+    assert first == (409, "another run took over this order")
+    assert client.get("/orders/O-1").json()["state"] == "completed"
 
 
 def test_startup_creates_missing_tables(engine: Engine, monkeypatch: pytest.MonkeyPatch):
