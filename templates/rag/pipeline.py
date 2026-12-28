@@ -148,7 +148,8 @@ def read_source_documents(conn, source: SourceTable) -> list[dict]:
     """Read the mapped table in the shape of the sample documents. Only runs a SELECT.
 
     The row's ID is the document's identity, so a changed title or source reference updates
-    the same document at the next ingest instead of adding a second one.
+    the same document at the next ingest instead of adding a second one. CUBRID ignores the
+    case of a table name, so the identity does too.
     """
     columns = ", ".join(
         quote_name(name)
@@ -164,7 +165,7 @@ def read_source_documents(conn, source: SourceTable) -> list[dict]:
         cur.execute(f"SELECT {columns} FROM {quote_name(source.table)} ORDER BY 1")
         return [
             {
-                "key": f"table://{source.table}/{row[0]}",
+                "key": f"table://{source.table.lower()}/{row[0]}",
                 "title": row[1],
                 "content": row[2],
                 "source_ref": row[3],

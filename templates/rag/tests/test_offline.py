@@ -188,6 +188,10 @@ def test_mapped_rows_keep_their_identity_and_only_plain_names_are_accepted():
     assert conn.cursor_instance.queries == [
         'SELECT "no", "heading", "body", "url" FROM "dba"."pages" ORDER BY 1'
     ]
+    # CUBRID reads the same table under any case, so the document must stay the same too.
+    conn.cursor_instance = Rows([(7, "Title", "Text", "pages/7")])
+    other_case = SourceTable("DBA.Pages", "no", "heading", "body", "url")
+    assert read_source_documents(conn, other_case) == [document]
     vectors = FakeQdrant()
     ingest_document(FakeConnection(), vectors, FakeOllama(), document)
     assert vectors.replaced_doc == document_id("table://dba.pages/7")
