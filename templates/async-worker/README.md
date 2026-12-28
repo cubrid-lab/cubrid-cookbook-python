@@ -2,18 +2,24 @@
 
 This example shows a Celery task queue that uses:
 
-- Redis as the message broker
+- Redis as the message broker and for Celery's task results
 - CUBRID as the SQLAlchemy business database
-- CUBRID (via Celery SQLAlchemy backend) for task result storage
+- CUBRID for a job record per attempt, in the example's own `cookbook_jobs` table
 
 Celery requires Redis (or RabbitMQ). CUBRID is used for business data, not as Celery's broker.
+
+Celery's database result backend (`db+cubrid+pycubrid://...`) does not work with
+CUBRID: it reads its results from `BLOB` columns, and `sqlalchemy-cubrid` returns
+a [LOB locator](https://github.com/cubrid-lab/sqlalchemy-cubrid/blob/main/docs/DRIVER_COMPAT.md#known-issues)
+there instead of the content. An earlier version of this example used it; its
+`celery_taskmeta` and `celery_tasksetmeta` tables are no longer needed.
 
 ## Project files
 
 - `app.py` - Celery app configuration
 - `database.py` - SQLAlchemy engine/session setup for CUBRID
 - `models.py` - ORM models with `cookbook_` table prefixes
-- `tasks/data_tasks.py` - business data tasks (`aggregate_sales`, `generate_report`, `cleanup_old_records`)
+- `tasks/data_tasks.py` - business data tasks (`aggregate_sales`, `generate_report`, `generate_report_once`, `cleanup_old_records`)
 - `tasks/email_tasks.py` - email simulation tasks (`send_notification`, `batch_email`)
 - `run_tasks.py` - submit tasks and inspect results
 
@@ -29,7 +35,7 @@ Database URL used by this example:
 
 Broker URL used by this example:
 
-`redis://localhost:6379/0`
+`redis://localhost:6379/0` (results in database `1` of the same server)
 
 ## Optional Redis via Docker Compose
 
@@ -76,6 +82,52 @@ This submits:
 - email tasks (`send_notification`, `batch_email`)
 - cleanup task (`cleanup_old_records`)
 
+## One report per request, with a retry
+
+A task can run twice: Celery retries it after a failure, or a caller submits the
+same request again. `generate_report_once` takes a **request key** and writes at
+most one report for it. With the worker running:
+
+```bash
+python run_tasks.py --report-key daily-sales-2026-01-05
+```
+
+The command submits the same request twice. The first run fails once on purpose,
+after it has written the report but before it commits:
+
+```text
+First request:  {'request_key': 'daily-sales-2026-01-05', 'report_id': 2, 'created': True}
+Second request: {'request_key': 'daily-sales-2026-01-05', 'report_id': 2, 'created': False}
+
+Reports stored for 'daily-sales-2026-01-05': [(2, 'retry-demo')]
+Attempts:
+- RETRY: {"error": "Simulated failure after the report was written", "request_key": "daily-sales-2026-01-05", "retries": 0}
+- SUCCESS: {"request_key": "daily-sales-2026-01-05", "report_id": 2, "created": true}
+- SUCCESS: {"request_key": "daily-sales-2026-01-05", "report_id": 2, "created": false}
+```
+
+The ID can be another number, and a gap before it is normal: the rolled-back
+attempt used one.
+
+- **The database decides.** `cookbook_report_requests.request_key` is a primary
+  key. The report and its request row are written in one transaction, so a failed
+  attempt leaves neither, and of two attempts at the same time only one commits.
+  The other finds the key taken and returns the stored report.
+- **Choose the key from the request**, such as a report name and its date. A
+  random value for each call would never match.
+- **The first request wins.** The same key with other data returns the first
+  report; it does not update it.
+- **Only this table is covered.** An email or another service called inside the
+  task could still happen twice.
+- `cleanup_old_records` removes the request together with its old report, so the
+  key can be used again after that.
+
+To remove the demo's rows, delete the report; its request goes with it:
+
+```sql
+DELETE FROM cookbook_reports WHERE report_name = 'retry-demo';
+```
+
 ## Standalone mode (no Redis)
 
 Run synchronously without broker/worker:
@@ -100,9 +152,9 @@ python -m pytest tests -v
 
 Without `CUBRID_TEST_URL`, these live tests skip; an unreachable URL or a
 non-CUBRID URL fails rather than counting SQLite as live evidence. The suite
-refuses to modify a database where any of its four tables
+refuses to modify a database where any of its five tables
 (`cookbook_jobs`, `cookbook_sales_records`, `cookbook_reports`,
-`cookbook_email_logs`) already exists. It creates and removes only its own
+`cookbook_report_requests`, `cookbook_email_logs`) already exists. It creates and removes only its own
 tables, including after a failing assertion. These tests do not start Redis,
 a Celery worker, or exercise Celery's result backend.
 

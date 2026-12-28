@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from decimal import Decimal
 from importlib import import_module
 
@@ -16,9 +17,12 @@ init_db = database.init_db
 session_scope = database.session_scope
 Base = models.Base
 Job = models.Job
+Report = models.Report
+ReportRequest = models.ReportRequest
 SalesRecord = models.SalesRecord
 aggregate_sales = data_tasks.aggregate_sales
 generate_report = data_tasks.generate_report
+generate_report_once = data_tasks.generate_report_once
 cleanup_old_records = data_tasks.cleanup_old_records
 send_notification = email_tasks.send_notification
 batch_email = email_tasks.batch_email
@@ -119,6 +123,35 @@ def run_async() -> None:
     print(f"cleanup_old_records result: {cleanup_async_result.get(timeout=120)}")
 
 
+def run_report_retry(request_key: str) -> None:
+    """Submit one report request twice through the worker; the first try fails once."""
+    arguments = {
+        "request_key": request_key,
+        "report_name": "retry-demo",
+        "aggregation": {"total_orders": 3},
+    }
+    first = generate_report_once.delay(**arguments, simulate_transient_error=True)
+    print(f"First request:  {first.get(timeout=60)}")
+    second = generate_report_once.delay(**arguments)
+    print(f"Second request: {second.get(timeout=60)}")
+
+    # Ask the database, not the task results, what happened.
+    with session_scope() as session:
+        stored = session.execute(
+            select(Report.id, Report.report_name)
+            .join(ReportRequest, ReportRequest.report_id == Report.id)
+            .where(ReportRequest.request_key == request_key)
+        ).all()
+        print(f"\nReports stored for {request_key!r}: {[tuple(row) for row in stored]}")
+        print("Attempts:")
+        attempts = session.execute(
+            select(Job).where(Job.task_name == "generate_report_once").order_by(Job.id)
+        ).scalars()
+        for job in attempts:
+            if job.result and json.loads(job.result).get("request_key") == request_key:
+                print(f"- {job.status}: {job.result}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Celery + CUBRID cookbook tasks")
     parser.add_argument(
@@ -126,9 +159,17 @@ def main() -> None:
         action="store_true",
         help="Execute tasks synchronously with .apply() (no Redis/worker needed)",
     )
+    parser.add_argument(
+        "--report-key",
+        metavar="KEY",
+        help="Only request one report twice under this key, with a retry (needs Redis and a worker)",
+    )
     args = parser.parse_args()
 
     init_db(Base.metadata)
+    if args.report_key:
+        run_report_retry(args.report_key)
+        return
     seed_sales_data()
 
     if args.standalone:

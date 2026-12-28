@@ -8,12 +8,14 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 
 app = import_module("app").app
 session_scope = import_module("database").session_scope
 models = import_module("models")
 Job = models.Job
 Report = models.Report
+ReportRequest = models.ReportRequest
 SalesRecord = models.SalesRecord
 
 logger = logging.getLogger(__name__)
@@ -37,16 +39,16 @@ def _finish_job(job_id: int, status: str, payload: dict[str, Any]) -> None:
         job.completed_at = datetime.now(timezone.utc)
 
 
-def _fail_job(job_id: int, exc: BaseException) -> None:
+def _fail_job(job_id: int, exc: BaseException, status: str = "FAILED", **details: Any) -> None:
     """Record a failed attempt; never let that replace the task's own error.
 
     If the status store is unavailable too, the Job stays STARTED and the
     failure is only logged: nothing can be recorded then.
     """
     try:
-        _finish_job(job_id, "FAILED", {"error": str(exc)})
+        _finish_job(job_id, status, {"error": str(exc), **details})
     except Exception:
-        logger.exception("could not record job %s as FAILED", job_id)
+        logger.exception("could not record job %s as %s", job_id, status)
 
 
 @app.task(name="tasks.aggregate_sales")
@@ -110,6 +112,55 @@ def generate_report(
         _fail_job(job_id, exc)
         raise
 
+    _finish_job(job_id, "SUCCESS", result)
+    return result
+
+
+@app.task(bind=True, max_retries=3, default_retry_delay=1, name="tasks.generate_report_once")
+def generate_report_once(
+    self,
+    request_key: str,
+    report_name: str,
+    aggregation: dict[str, Any],
+    simulate_transient_error: bool = False,
+) -> dict[str, Any]:
+    """Write one report per ``request_key``, however often the task runs.
+
+    The report and the row that claims its key are one transaction. An attempt that fails
+    rolls both back, so the retry starts clean. A key that is already claimed means that an
+    earlier or a simultaneous attempt committed: its report is returned instead of a new one.
+    """
+    if not request_key:
+        raise ValueError("request_key must not be empty")
+    job_id = _start_job("generate_report_once")
+
+    try:
+        try:
+            with session_scope() as session:
+                report = Report(report_name=report_name, content=json.dumps(aggregation))
+                session.add(report)
+                session.flush()
+                session.add(ReportRequest(request_key=request_key, report_id=report.id))
+                session.flush()
+                if simulate_transient_error and self.request.retries < 1:
+                    raise RuntimeError("Simulated failure after the report was written")
+                report_id, created = report.id, True
+        except IntegrityError:
+            with session_scope() as session:
+                claimed = session.get(ReportRequest, request_key)
+                if claimed is None:  # Some other constraint failed.
+                    raise
+                report_id, created = claimed.report_id, False
+    except Exception as exc:
+        details = {"request_key": request_key, "retries": self.request.retries}
+        if self.request.retries >= self.max_retries:
+            _fail_job(job_id, exc, **details)
+            raise
+        _fail_job(job_id, exc, "RETRY", **details)
+        raise self.retry(exc=exc)
+
+    result = {"request_key": request_key, "report_id": report_id, "created": created}
+    # Outside the try: the report is committed, so failing to record the Job must not retry.
     _finish_job(job_id, "SUCCESS", result)
     return result
 

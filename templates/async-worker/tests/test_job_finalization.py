@@ -27,7 +27,7 @@ def no_result_backend(
     worker_database: tuple[ModuleType, ModuleType, ModuleType, ModuleType],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Keep eager ``apply()`` off the app's real result backend (``db+...`` on port 33000)."""
+    """Keep eager ``apply()`` off the app's real result backend (Redis on port 6379)."""
     from celery.backends.cache import CacheBackend
 
     task = worker_database[3].send_notification
