@@ -35,6 +35,8 @@ ROWS = [
     (3, "2026-02-01 00:00:00", "Books", "100.00"),
     (4, "2026-01-10 12:00:00", "Games", "59.90"),
     (5, "2026-01-11 12:00:00", "O'Brien & Co", "1.10"),
+    # A category that is called "All", and an amount that a float cannot hold.
+    (6, "2026-03-01 12:00:00", "All", "90071992547409.93"),
 ]
 
 
@@ -75,7 +77,7 @@ def reader_url(monkeypatch: pytest.MonkeyPatch):
             connection.execute(
                 text(
                     f"CREATE TABLE {TABLE} (order_no INT PRIMARY KEY, ordered_at DATETIME, "
-                    "product_group VARCHAR(40), price NUMERIC(12, 2))"
+                    "product_group VARCHAR(40), price NUMERIC(16, 2))"
                 )
             )
             connection.execute(
@@ -145,8 +147,8 @@ def test_page_reads_an_existing_table_with_a_select_only_account(reader_url: str
     at = AppTest.from_file(str(FILTERS)).run(timeout=RUN_TIMEOUT)
     assert not at.exception, at.exception
     assert not at.button, "the demo reset must not be offered on somebody's own table"
-    assert shown(at) == expected("1 = 1") == (5, Decimal("180.75"))
-    assert len(at.dataframe[0].value) == 5
+    assert shown(at) == expected("1 = 1") == (6, Decimal("90071992547590.68"))
+    assert sum(at.dataframe[0].value["price"]) == Decimal("90071992547590.68")
 
     # January and one category: the late row on the 31st is in, the one on February 1 is not.
     at.sidebar.selectbox[0].set_value("Books")
@@ -160,6 +162,12 @@ def test_page_reads_an_existing_table_with_a_select_only_account(reader_url: str
 
     at.sidebar.selectbox[0].set_value("O'Brien & Co").run(timeout=RUN_TIMEOUT)
     assert shown(at) == (1, Decimal("1.10"))
+
+    at.sidebar.date_input[1].set_value(date(2026, 12, 31))
+    at.sidebar.selectbox[0].set_value("All").run(timeout=RUN_TIMEOUT)
+    assert shown(at) == (1, Decimal("90071992547409.93"))
+    at.sidebar.selectbox[0].set_value(None).run(timeout=RUN_TIMEOUT)
+    assert shown(at)[0] == 6
 
     # Nothing in this range: a message, and no zero total that looks like a result.
     at.sidebar.date_input[0].set_value(date(2025, 1, 1))

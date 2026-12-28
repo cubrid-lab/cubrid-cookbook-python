@@ -263,18 +263,22 @@ def quote_name(name: str) -> str:
     return ".".join(f'"{part}"' for part in parts)
 
 
-def source_categories() -> list[str]:
+def source_categories() -> list[object]:
+    """Return the categories after None, which stands for all of them.
+
+    The text "All" would not do, because it can be a category of its own.
+    """
     category = quote_name(CATEGORY_COLUMN)
     sql = text(
         f"SELECT DISTINCT {category} FROM {quote_name(SOURCE)} "
         f"WHERE {category} IS NOT NULL ORDER BY 1"
     )
     with get_engine().connect() as connection:
-        return ["All", *(str(row[0]) for row in connection.execute(sql))]
+        return [None, *connection.execute(sql).scalars()]
 
 
 def fetch_source(
-    category: str, first_day: date, last_day: date
+    category: object | None, first_day: date, last_day: date
 ) -> tuple[int, object, pd.DataFrame]:
     """Return the row count, the total amount and the newest rows for one set of filters.
 
@@ -285,7 +289,7 @@ def fetch_source(
     date_name, amount = quote_name(DATE_COLUMN), quote_name(AMOUNT_COLUMN)
     scope = f"{date_name} >= :first_day AND {date_name} < :next_day"
     params: dict[str, object] = {"first_day": first_day, "next_day": last_day + timedelta(days=1)}
-    if category != "All":
+    if category is not None:
         scope += f" AND {quote_name(CATEGORY_COLUMN)} = :category"
         params["category"] = category
 
@@ -302,6 +306,7 @@ def fetch_source(
             ),
             connection,
             params=params,
+            coerce_float=False,  # Keep NUMERIC amounts exact.
         )
     return int(row_count), total, details
 
@@ -309,7 +314,11 @@ def fetch_source(
 def show_source() -> None:
     """Filter, total and detail rows of an existing table. Reads only."""
     st.caption(f"Read-only view of {SOURCE}.")
-    category = st.sidebar.selectbox("Category", source_categories(), index=0)
+    category = st.sidebar.selectbox(
+        "Category",
+        source_categories(),
+        format_func=lambda value: "(all)" if value is None else str(value),
+    )
     first_day = st.sidebar.date_input("From", date(2026, 1, 1))
     last_day = st.sidebar.date_input("To", date(2026, 12, 31))
 

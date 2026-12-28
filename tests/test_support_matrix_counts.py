@@ -72,7 +72,7 @@ class SupportMatrixCountTests(unittest.TestCase):
         next((self.tmp / "fundamentals/pycubrid/expected").glob("*.expected")).unlink()
         errors = counts.check(self.tmp, MATRIX)
         self.assertIn("row 'pycubrid fundamentals': table says 22, repository has 21", errors)
-        self.assertIn("**Total** row says 69 golden-backed, repository has 68", errors)
+        self.assertIn("**Total** row says 70 golden-backed, repository has 69", errors)
 
     def test_missing_table_and_total_are_reported(self) -> None:
         self.assertEqual(

@@ -151,7 +151,7 @@ The page opens with 4 rows and a total of 179.65. Choose **Books** and set
   checked, because a table or column name cannot be a bound parameter.
 - **A view works too**, for example to join tables or to hide columns. Grant
   `SELECT` on the view only.
-- **Not covered:** rows with an empty category count under **All** but cannot be
+- **Not covered:** rows with an empty category count under **(all)** but cannot be
   chosen, and the default range is the year 2026. Edit `show_source()` for both.
 
 Remove the sample with `DROP TABLE shop_orders; DROP USER dashboard_reader;`.
