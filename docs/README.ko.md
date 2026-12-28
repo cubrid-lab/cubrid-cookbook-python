@@ -108,7 +108,7 @@ pycubrid 레시피 네 개로 보여 주며, 그대로 바꿔 끼우면 된다�
 
 | 템플릿 | 용도 |
 |--------|------|
-| [`api-service-fastapi/`](ko/template-api-service-fastapi.md) | FastAPI + SQLAlchemy + Docker REST API (12개 레시피) |
+| [`api-service-fastapi/`](ko/template-api-service-fastapi.md) | FastAPI + SQLAlchemy + Docker REST API (12개 레시피), 이 API를 호출하는 [n8n 워크플로](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/api-service-fastapi/recipes/13-n8n-workflow) |
 | [`flask/`](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/flask) | Flask + Flask-SQLAlchemy 패턴 (11개 레시피) |
 | [`django/`](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/django) | Django 요청 처리 + 실DB로 검증한 SQLAlchemy/CUBRID 브리지 (네이티브 Django ORM 아님) |
 | [`async-worker/`](https://github.com/cubrid-lab/cubrid-cookbook-python/tree/main/templates/async-worker) | Celery 백그라운드 작업 처리 |
