@@ -121,11 +121,12 @@ SQLAlchemy를 쓰는 예제라면 그 예제의 `requirements.txt`나
 **해결:** 시작하고 준비될 때까지 기다리세요.
 
 ```bash
-CUBRID_VERSION=11.4 docker compose up -d
+docker compose up -d
 python scripts/wait_for_cubrid.py
 ```
 
-`CUBRID_VERSION`은 전에 실습 환경을 시작할 때 쓴 값을 쓰고, 쓰지 않았다면 빼세요. 예제는
+버전을 직접 정해 시작했다면 `CUBRID_VERSION=11.4 docker compose up -d`처럼 같은 버전으로 시작하세요.
+변수를 빼면 Compose가 별도의 데이터베이스를 쓰는 CUBRID 11.2를 시작합니다. 예제는
 `localhost:33000`에 접속하므로, `CUBRID_TEST_PORT`로 포트를 옮겼다면 찾지 못합니다.
 
 ## Failed to connect to database server

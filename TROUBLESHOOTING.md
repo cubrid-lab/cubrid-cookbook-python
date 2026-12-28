@@ -131,13 +131,14 @@ running, not ready yet or published on another port.
 **Fix:** start it and wait for it:
 
 ```bash
-CUBRID_VERSION=11.4 docker compose up -d
+docker compose up -d
 python scripts/wait_for_cubrid.py
 ```
 
-Use the `CUBRID_VERSION` you started the lab with before, or leave it out if you
-used none. The examples connect to `localhost:33000`; if you moved the lab with
-`CUBRID_TEST_PORT`, they do not find it.
+If you started the lab with a version of your own, start it with the same one,
+for example `CUBRID_VERSION=11.4 docker compose up -d`. Without the variable,
+Compose starts CUBRID 11.2 with its own database. The examples connect to
+`localhost:33000`; if you moved the lab with `CUBRID_TEST_PORT`, they do not find it.
 
 ## Failed to connect to database server
 
