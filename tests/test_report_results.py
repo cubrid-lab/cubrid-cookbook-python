@@ -386,12 +386,13 @@ class RunnerAggregationTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, code)
 
         out = io.StringIO()
+        self.stderr = io.StringIO()
         with tempfile.TemporaryDirectory() as tmp:
             results = Path(tmp) / "test-results" / "test"
             with (
                 mock.patch.object(runner.subprocess, "run", fake_run),
                 contextlib.redirect_stdout(out),
-                contextlib.redirect_stderr(io.StringIO()),
+                contextlib.redirect_stderr(self.stderr),
             ):
                 code = runner.main(["--results-dir", str(results)])
             summary = json.loads((results / "summary.json").read_text(encoding="utf-8"))
@@ -420,6 +421,7 @@ class RunnerAggregationTests(unittest.TestCase):
         self.assertEqual(summary["status"], "FAIL")
         self.assertEqual([s["status"] for s in summary["suites"]], ["PASS", "FAIL"])
         self.assertEqual(len(summary["not_run"]), len(load_runner().SUITES) - 2)
+        self.assertIn("FAILED (exit 3)", self.stderr.getvalue())
         self.assertIn("test: FAIL", out.splitlines()[-1])
         self.assertIn(f"not_run={len(summary['not_run'])}", out.splitlines()[-1])
 
