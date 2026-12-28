@@ -42,6 +42,9 @@ body:
         - Python — AI agent / MCP
         - Python — Alembic
         - Python — Migration guides
+        - Python — Fundamentals
+        - Python — Performance
+        - Python — Pitfalls
         - Other
     validations:
       required: true
