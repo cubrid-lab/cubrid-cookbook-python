@@ -152,18 +152,28 @@ def run_report_retry(request_key: str) -> None:
                 print(f"- {job.status}: {job.result}")
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
+    """Build the CLI parser; --standalone and --report-key are mutually exclusive."""
     parser = argparse.ArgumentParser(description="Run Celery + CUBRID cookbook tasks")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--standalone",
         action="store_true",
         help="Execute tasks synchronously with .apply() (no Redis/worker needed)",
     )
-    parser.add_argument(
+    mode.add_argument(
         "--report-key",
         metavar="KEY",
-        help="Only request one report twice under this key, with a retry (needs Redis and a worker)",
+        help=(
+            "Only request one report twice under this key, with a retry "
+            "(needs Redis and a worker; cannot be combined with --standalone)"
+        ),
     )
+    return parser
+
+
+def main() -> None:
+    parser = build_parser()
     args = parser.parse_args()
 
     init_db(Base.metadata)
