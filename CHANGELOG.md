@@ -136,7 +136,7 @@ Entries that were shortened in December 2026 keep their full original text in [t
 
 ### Fixed
 
-- **The FastAPI template refuses `null` for required fields** — `PUT /items/{item_id}` and `PUT /categories/{category_id}` answered `409` when `name`, `cnt` or `category_id` was `null`; they now answer `422` and name the field. Leaving a field out still keeps its value.
+- **The FastAPI template refuses `null` for required fields** — `PUT /categories/{category_id}` answered `409` when `name` was `null`, and `PUT /items/{item_id}` did the same for `name`, `cnt` or `category_id`; they now answer `422` and name the field. Leaving a field out still keeps its value.
   [#740](https://github.com/cubrid-lab/cubrid-cookbook-python/pull/740) by @gravion-ux. Issue [#734](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/734).
 - **Recipe tests run on CUBRID or not at all** — the Flask, FastAPI and Streamlit suites no longer fall back to SQLite. Without `CUBRID_TEST_URL`, tests that need a database are skipped, and a URL for another database fails. `make verify` still fails when a test is skipped.
   [#711](https://github.com/cubrid-lab/cubrid-cookbook-python/pull/711) by @yeongseon. Issue [#569](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/569).
