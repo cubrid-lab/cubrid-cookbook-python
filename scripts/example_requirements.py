@@ -97,7 +97,15 @@ def missing_distributions(roots: list[Path], every: bool = False) -> list[str]:
 def main(argv: list[str]) -> int:
     check = "--check" in argv
     every = "--all" in argv
-    roots = [Path(arg) for arg in argv if arg not in ("--check", "--all")] or [Path(".")]
+    explicit_roots = [Path(arg) for arg in argv if arg not in ("--check", "--all")]
+    for root in explicit_roots:
+        if not root.exists():
+            print(f"Recipe root not found: {root}", file=sys.stderr)
+            return 1
+        if not root.is_dir():
+            print(f"Recipe root is not a directory: {root}", file=sys.stderr)
+            return 1
+    roots = explicit_roots or [Path(".")]
     if check:
         try:
             missing = missing_distributions(roots, every)
