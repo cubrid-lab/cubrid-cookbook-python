@@ -5,7 +5,7 @@ from typing import Generic, TypeVar
 
 from fastapi import HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import Select, select
+from sqlalchemy import Select, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -30,7 +30,8 @@ class Repository(Generic[ModelT, CreateSchemaT, UpdateSchemaT]):
         return entity
 
     def list(self, db: Session, skip: int = 0, limit: int = 100) -> list[ModelT]:
-        stmt = self._base_query().offset(skip).limit(limit)
+        pk_columns = inspect(self.model).primary_key
+        stmt = self._base_query().order_by(*pk_columns).offset(skip).limit(limit)
         result = db.execute(stmt)
         return list(result.scalars().all())
 
