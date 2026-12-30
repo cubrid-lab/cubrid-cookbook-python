@@ -95,7 +95,7 @@ def page_with_orderby_num(cursor, page):
 
 
 def show_pages(cursor):
-    for page in (1, 2, 3):
+    for page in (1, 2, 3, 4, 5):
         lo = page_with_limit_offset(cursor, page)
         ob = page_with_orderby_num(cursor, page)
         match = "same" if lo == ob else "DIFFERENT"
