@@ -280,6 +280,25 @@ class MainListingTests(unittest.TestCase):
             exit_code = example_requirements.main(argv)
         return exit_code, stdout.getvalue(), stderr.getvalue()
 
+    def test_main_rejects_invalid_roots_before_processing_any_recipe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            requirements = self._example(root, "valid", golden=True)
+            for invalid in (root / "missing", requirements):
+                for flags in ([], ["--check"]):
+                    with self.subTest(invalid=invalid, flags=flags):
+                        exit_code, out, err = self._run([*flags, str(root), str(invalid)])
+                        self.assertEqual(exit_code, 1)
+                        self.assertEqual(out, "")
+                        self.assertIn(str(invalid), err)
+                        self.assertIn("directory", err)
+
+    def test_main_accepts_an_empty_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for flags in ([], ["--check"]):
+                with self.subTest(flags=flags):
+                    self.assertEqual(self._run([*flags, tmp]), (0, "", ""))
+
     def test_main_lists_only_golden_backed_requirements_sorted(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

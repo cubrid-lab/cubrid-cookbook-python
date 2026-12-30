@@ -70,6 +70,31 @@ solely because of the tool used.
 Do not relax code ownership routing, fork workflow safety, live validation
 or the repository's required GitHub branch checks.
 
+## Bounded autonomous contribution pilot
+
+Human-only contributions and human-directed AI assistance remain equally welcome;
+the normal unclaimed-issue path applies without extra authorization or mandatory
+AI tools. Autonomous operation (including an externally operated agent) is
+different: before implementation, a maintainer must explicitly authorize the
+specific local issue and its narrow scope, record an accountable human operator
+and assign the actual implementer in GitHub. Check active assignees, comments and
+PRs; do not take over claimed work. Autonomous agents (including externally or maintainer-operated agents) must never claim, comment on, edit, assign, relabel, close, implement, submit PRs for, or otherwise take over or bypass an existing `good first issue`; there are no exceptions, including specific maintainer authorization. Such work is exclusively human-led, including human-directed AI assistance. Agents may discover and report new newcomer opportunities without taking ownership.
+A pilot is not blanket permission to claim other work, run privileged workflows,
+merge or release.
+
+Choose one bounded, non-reserved recipe improvement or frozen historical
+evaluation with observable acceptance criteria. Stop if scope, ownership,
+permission, evidence or safety is uncertain. Use the existing offline checks,
+goldens and applicable live CUBRID verification for real changes. Report executed
+commands, observed results, checks not run and residual risks accurately. An
+opt-in agent evaluation is not a code/merge gate and does not prove live behavior.
+Record the pilot outcome and review before expanding participation.
+
+Describe material agent involvement and the extent of human verification in the
+PR; model names are optional unless needed for reproducibility. Preserve verified
+contributor credits and do not represent agent review as human approval.
+Existing local review, security, CI and release requirements remain unchanged.
+
 ## Agent PR scope and review guardrails
 
 Apply these guardrails to every implementation tool:
@@ -173,7 +198,7 @@ message at merge time is not checked, so do not add foreign closing keywords the
   revision/environment, reproduction or investigation question, expected behavior,
   scope and non-goals, relevant files, completion criteria, validation and actual
   dependencies. Small docs/example tasks use only the fields that apply.
-- For maintainer-operated autonomous agents and internally assigned work, maintainers must set the actual implementer in GitHub Assignees before implementation. Comments alone are not a substitute for this agent assignment; autonomous agents also need explicit issue-specific authorization to take a `good first issue`.
+- For maintainer-operated autonomous agents and internally assigned work, maintainers must set the actual implementer in GitHub Assignees before implementation. Comments alone are not a substitute for this agent assignment; autonomous agents must not take or modify `good first issue` work under any circumstances.
 - Human-led outside contributors (including those using AI assistance under their direction) may work on an unclaimed issue and open a PR without prior approval or Assignee permissions. Check active assignments, comments, and PRs; an interest comment is encouraged but optional. Do not silently take over another contributor's claimed work.
 - Maintainers own assignment updates, handoffs and issue labels; preserve contributor evidence and coordinate release-blocker handoffs.
 - Before closing, preserve contributor evidence and open PRs, and recheck stale
@@ -342,13 +367,13 @@ Rules:
 
 - **Human-led community contributors, including people directing AI-assisted code:** an unassigned `good first issue` is open for participation. They may start and submit a PR without prior maintainer authorization, GitHub Assignee permissions, or internal agent tooling.
 - Before starting, check existing Assignees, comments, and open PRs. An interest comment is welcome but optional; it is neither an approval requirement nor an exclusive reservation. Coordinate before overlapping or taking over claimed work.
-- **Maintainer-operated autonomous coding agents:** require explicit maintainer authorization for that specific newcomer-reserved issue and an actual GitHub assignment before implementation. A general request to clear backlog or prepare a release is not authorization.
-- Maintainers handle Assignees and labels. Human contributors without assignment rights may still submit PRs; ordinary CI and review gates remain mandatory.
+- **Autonomous coding agents:** Autonomous agents (including externally or maintainer-operated agents) must never claim, comment on, edit, assign, relabel, close, implement, submit PRs for, or otherwise take over or bypass an existing `good first issue`; there are no exceptions, including specific maintainer authorization. Such work is exclusively human-led, including human-directed AI assistance. Agents may discover and report new newcomer opportunities without taking ownership.
+- Human maintainers alone handle Assignees and labels for newcomer issues. The lifecycle below is human-maintainer work, not autonomous-agent authorization. Human contributors without assignment rights may still submit PRs; ordinary CI and review gates remain mandatory.
 - Unclaimed: retain `good first issue`.
 - On opening a PR: maintainers remove `good first issue`, link the PR and coordinate the real Assignee/ownership without adding a progress label.
 - On merge: close the issue. If a PR closes unmerged: check for other open PRs before restoring `good first issue` and updating the assignment/handoff.
 - Keep at least three genuinely unclaimed XS/S good first issues with a small blast radius and an existing reference pattern.
-- A release-blocker handoff to an autonomous agent needs a recorded maintainer decision after checking Assignees, comments and open PRs.
+- A non-newcomer release-blocker handoff to an autonomous agent needs a recorded maintainer decision after checking Assignees, comments and open PRs.
 
 ## Documentation definition of done
 

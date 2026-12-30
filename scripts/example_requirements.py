@@ -98,6 +98,13 @@ def main(argv: list[str]) -> int:
     check = "--check" in argv
     every = "--all" in argv
     roots = [Path(arg) for arg in argv if arg not in ("--check", "--all")] or [Path(".")]
+    for root in roots:
+        if not root.is_dir():
+            print(
+                f"Recipe root {root!s} is not a directory. Specify an existing directory.",
+                file=sys.stderr,
+            )
+            return 1
     if check:
         try:
             missing = missing_distributions(roots, every)
