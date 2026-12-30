@@ -1,11 +1,13 @@
-"""Startup smoke test for the root FastAPI template app (``templates/api-service-fastapi/app``).
+"""Startup smoke and pagination tests for the root FastAPI template app (``templates/api-service-fastapi/app``).
 
-Imports the real ``app.main`` module, runs its lifespan (``create_all``) and calls
-``/health`` through ``TestClient``. The app builds its engine from ``DATABASE_URL`` at
-import time, so the test points it at a throwaway SQLite file and needs no CUBRID.
-An import error, a missing dependency (for example ``pydantic-settings``) or a startup
-failure in the app fails this test. SQLite cannot catch CUBRID-specific SQL differences;
-the recipe suites cover those against a live server.
+Imports the real ``app.main`` module, runs its lifespan (``create_all``), calls
+``/health`` through ``TestClient``, and verifies that ``GET /categories`` and
+``GET /items`` order paginated queries deterministically by primary key. The app
+builds its engine from ``DATABASE_URL`` at import time, so the tests point it at a
+throwaway SQLite file and need no CUBRID. An import error, a missing dependency
+(for example ``pydantic-settings``), a startup failure, or unordered pagination in
+the app fails this suite. SQLite cannot catch CUBRID-specific SQL differences; the
+recipe suites cover those against a live server.
 
 Run it in its own process with the template's own requirements installed:
 

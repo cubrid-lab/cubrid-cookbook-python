@@ -136,6 +136,8 @@ Entries that were shortened in December 2026 keep their full original text in [t
 
 ### Fixed
 
+- **The FastAPI template lists items and categories in a fixed order** — `GET /items` and `GET /categories` sort by primary key before `skip` and `limit` apply, so pages no longer depend on the order in which the database returns rows.
+  [#744](https://github.com/cubrid-lab/cubrid-cookbook-python/pull/744) by @AyushX1602. Issue [#733](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/733).
 - **Recipe tests run on CUBRID or not at all** — the Flask, FastAPI and Streamlit suites no longer fall back to SQLite. Without `CUBRID_TEST_URL`, tests that need a database are skipped, and a URL for another database fails. `make verify` still fails when a test is skipped.
   [#711](https://github.com/cubrid-lab/cubrid-cookbook-python/pull/711) by @yeongseon. Issue [#569](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/569).
 - **The FastAPI saga recipe no longer repeats a step** — after a crash, `recover` and `execute` reserved the stock and charged the payment twice; finished steps are now skipped. A run that `recover` replaced while it was only slow stops with `409` and changes nothing more.
