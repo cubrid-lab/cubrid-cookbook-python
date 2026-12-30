@@ -1341,6 +1341,26 @@ Before beginning, check the issue's Assignees, comments and open PRs. A brief co
 
 Existing tests, docs requirements and PR review/merge policies remain unchanged.
 
+### Bounded autonomous participation
+
+External or maintainer-operated autonomous agents may participate in a bounded,
+opt-in pilot only with explicit local issue-specific maintainer authorization,
+an accountable human operator and a recorded GitHub assignment. Check ownership
+and overlapping PRs before starting; leave newcomer opportunities available for
+human-led contributors. This is not authorization for other tasks, privileged
+workflows, merges or releases. Human-led participants do not need this extra
+process.
+
+For the pilot, agree on a narrowly scoped non-reserved recipe improvement or a
+frozen historical evaluation and its stop conditions. Report the actual checks,
+results, checks not run, and remaining risks; preserve the existing golden and
+live CUBRID requirements for real changes. The opt-in [agent evaluations](agent-evals/README.md)
+are not code or merge gates. Record observed outcomes and review before expanding
+the pilot. In a PR, describe material agent involvement and the scope of human
+verification; no particular AI tool is required. Do not claim human review or
+approval that did not occur. See [AGENTS.md](AGENTS.md#bounded-autonomous-contribution-pilot)
+for the local pilot rules. All existing review, CI and security rules still apply.
+
 ## Pull request and commit titles
 
 This section covers pull request titles and commit subjects. Issue titles use type-only prefixes, as described in the local issue forms and [AGENTS.md](AGENTS.md). Pull requests are squash-merged and the pull request
