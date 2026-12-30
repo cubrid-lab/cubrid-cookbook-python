@@ -14,6 +14,10 @@ Include a description of changes associated with your commit(s)
 - **Python/Framework**: (e.g., Python/FastAPI, Flask, SQLAlchemy)
 - **Tested against CUBRID version**: (e.g., 11.2)
 
+## Agent involvement (if material)
+- Agent role and scope of human verification:
+- For an authorized autonomous task, local issue and accountable operator:
+
 ## Validation
 - Commands actually executed and their results:
 - Checks not executed, reason, and remaining gaps:

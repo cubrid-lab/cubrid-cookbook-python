@@ -70,6 +70,32 @@ solely because of the tool used.
 Do not relax code ownership routing, fork workflow safety, live validation
 or the repository's required GitHub branch checks.
 
+## Bounded autonomous contribution pilot
+
+Human-only contributions and human-directed AI assistance remain equally welcome;
+the normal unclaimed-issue path applies without extra authorization or mandatory
+AI tools. Autonomous operation (including an externally operated agent) is
+different: before implementation, a maintainer must explicitly authorize the
+specific local issue and its narrow scope, record an accountable human operator
+and assign the actual implementer in GitHub. Check active assignees, comments and
+PRs; do not take over claimed work. Leave newcomer-reserved issues outside this
+pilot; the existing separate issue-specific authorization rules remain intact.
+A pilot is not blanket permission to claim other work, run privileged workflows,
+merge or release.
+
+Choose one bounded, non-reserved recipe improvement or frozen historical
+evaluation with observable acceptance criteria. Stop if scope, ownership,
+permission, evidence or safety is uncertain. Use the existing offline checks,
+goldens and applicable live CUBRID verification for real changes. Report executed
+commands, observed results, checks not run and residual risks accurately. An
+opt-in agent evaluation is not a code/merge gate and does not prove live behavior.
+Record the pilot outcome and review before expanding participation.
+
+Describe material agent involvement and the extent of human verification in the
+PR; model names are optional unless needed for reproducibility. Preserve verified
+contributor credits and do not represent agent review as human approval.
+Existing local review, security, CI and release requirements remain unchanged.
+
 ## Agent PR scope and review guardrails
 
 Apply these guardrails to every implementation tool:
