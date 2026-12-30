@@ -78,8 +78,10 @@ AI tools. Autonomous operation (including an externally operated agent) is
 different: before implementation, a maintainer must explicitly authorize the
 specific local issue and its narrow scope, record an accountable human operator
 and assign the actual implementer in GitHub. Check active assignees, comments and
-PRs; do not take over claimed work or newcomer-reserved issues. A pilot is not
-blanket permission to claim other work, run privileged workflows, merge or release.
+PRs; do not take over claimed work. Leave newcomer-reserved issues outside this
+pilot; the existing separate issue-specific authorization rules remain intact.
+A pilot is not blanket permission to claim other work, run privileged workflows,
+merge or release.
 
 Choose one bounded, non-reserved recipe improvement or frozen historical
 evaluation with observable acceptance criteria. Stop if scope, ownership,
