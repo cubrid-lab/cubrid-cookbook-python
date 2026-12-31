@@ -134,6 +134,20 @@ def cancel_order(order_id: int, db: Annotated[Session, Depends(get_db)]) -> Orde
     if order.status == "cancelled":
         return OrderResponse.model_validate(order)
 
+    # Claim the cancellation first: only one overlapping request changes the row.
+    claim = cast(
+        CursorResult[tuple[object, ...]],
+        db.execute(
+            update(Order)
+            .where(Order.id == order_id, Order.status != "cancelled")
+            .values(status="cancelled")
+        ),
+    )
+    if claim.rowcount != 1:
+        db.rollback()
+        db.expire_all()
+        return OrderResponse.model_validate(db.scalar(stmt))
+
     for item in order.items:
         product = db.get(Product, item.product_id)
         if product is None:
@@ -154,9 +168,8 @@ def cancel_order(order_id: int, db: Annotated[Session, Depends(get_db)]) -> Orde
                 detail="Concurrent update detected. Please retry.",
             )
 
-    order.status = "cancelled"
-    db.add(order)
     db.commit()
+    db.expire_all()
     refreshed = db.scalar(stmt)
     if refreshed is None:
         raise HTTPException(
