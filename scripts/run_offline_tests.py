@@ -70,6 +70,7 @@ SUITES: tuple[tuple[str, ...], ...] = (
     ("python", "-m", "pytest", "tests/test_pagination_recipe.py", "-q"),
     ("python", "-m", "pytest", "tests/test_batch_etl_recipe.py", "-q"),
     ("python", "-m", "pytest", "tests/test_pandas_export_csv_recipe.py", "-q"),
+    ("python", "-m", "pytest", "tests/test_pandas_connection_error.py", "-q"),
     ("python", "-m", "pytest", "tests/test_first_cubrid_owner_guard.py", "-q"),
     _unittest("test_release*.py"),
     _unittest("test_make_commands.py"),

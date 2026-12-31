@@ -11,8 +11,6 @@ TABLE_NAME = "cookbook_to_sql_demo"
 
 
 def main() -> int:
-    engine = create_engine(DATABASE_URL)
-
     base_df = pd.DataFrame(
         [
             {"item_id": 1, "item_name": "Notebook", "stock_qty": 10, "unit_cost_cents": 3200},
@@ -26,6 +24,9 @@ def main() -> int:
             {"item_id": 5, "item_name": "Webcam", "stock_qty": 9, "unit_cost_cents": 6400},
         ]
     )
+
+    engine = create_engine(DATABASE_URL)
+    error: SQLAlchemyError | None = None
 
     try:
         with engine.begin() as conn:
@@ -46,16 +47,24 @@ def main() -> int:
 
         print("\n=== Final table after replace + append ===")
         print(final_df)
-        return 0
     except SQLAlchemyError as exc:
-        print(f"Database error: {exc}")
-        return 1
+        error = exc
     finally:
-        with engine.begin() as conn:
-            # SECURITY: TABLE_NAME is a hardcoded constant. NEVER use f-string
-            # interpolation with text() for user-supplied values.
-            _ = conn.execute(text(f"DROP TABLE IF EXISTS {TABLE_NAME}"))
-        engine.dispose()
+        try:
+            with engine.begin() as conn:
+                # SECURITY: TABLE_NAME is a hardcoded constant. NEVER use f-string
+                # interpolation with text() for user-supplied values.
+                _ = conn.execute(text(f"DROP TABLE IF EXISTS {TABLE_NAME}"))
+        except SQLAlchemyError as exc:
+            if error is None:
+                error = exc
+        finally:
+            engine.dispose()
+
+    if error is not None:
+        print(f"Database error: {error}")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
