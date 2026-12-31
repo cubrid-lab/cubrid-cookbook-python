@@ -219,3 +219,26 @@ def test_rerun_accepts_plain_names_only(name: str) -> None:
     with pytest.raises(ValueError, match="not a table or column name"):
         recipe.quote_name(name)
     assert recipe.quote_name("dba.shop_orders") == '"dba"."shop_orders"'
+
+
+def test_transform_drops_rows_missing_product_category_or_region(etl, monkeypatch) -> None:
+    # The etl fixture loads the recipe with a pandas stub; transform() needs the real one.
+    monkeypatch.delitem(sys.modules, "pandas")
+    pd = pytest.importorskip("pandas")
+    monkeypatch.setattr(etl, "pd", pd)
+    row = {"sale_date": "2026-01-15", "quantity": 2, "unit_price": 5.0}
+    df = pd.DataFrame(
+        [
+            {"sale_id": 1, "product": "  A ", "category": " X", "region": "North ", **row},
+            {"sale_id": 2, "product": None, "category": "X", "region": "North", **row},
+            {"sale_id": 3, "product": "C", "category": None, "region": "North", **row},
+            {"sale_id": 4, "product": "D", "category": "X", "region": float("nan"), **row},
+        ]
+    )
+
+    cleaned, summary = etl.transform(df)
+
+    assert cleaned["sale_id"].tolist() == [1]
+    assert cleaned[["product", "category", "region"]].iloc[0].tolist() == ["A", "X", "North"]
+    assert summary["category"].tolist() == ["X"]
+    assert summary["total_orders"].tolist() == [1]
