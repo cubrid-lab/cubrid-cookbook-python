@@ -84,6 +84,7 @@ app/
 ├── schemas.py       # 요청/응답 모델
 ├── crud.py          # 리포지토리 패턴 CRUD 로직
 └── routes/
+    ├── categories.py # Category CRUD 엔드포인트
     ├── health.py    # GET /health
     └── items.py     # Item CRUD 엔드포인트
 ```
@@ -91,6 +92,7 @@ app/
 ## API 엔드포인트
 
 - `GET /health` → `{"status": "ok", "database": "connected"}`
+- `GET /categories`, `GET /categories/{category_id}`, `POST /categories`, `PUT /categories/{category_id}`, `DELETE /categories/{category_id}` → 카테고리 CRUD; 카테고리를 삭제하면 그 카테고리의 항목도 모두 삭제됩니다
 - `GET /items?skip=0&limit=20` → 페이지네이션된 항목 목록
 - `GET /items/{item_id}` → 단일 항목 조회
 - `POST /items` → 항목 생성

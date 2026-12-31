@@ -68,6 +68,7 @@ app/
 ├── schemas.py       # Request/response models
 ├── crud.py          # Repository pattern CRUD logic
 └── routes/
+    ├── categories.py # Category CRUD endpoints
     ├── health.py    # GET /health
     └── items.py     # Item CRUD endpoints
 ```
@@ -75,9 +76,10 @@ app/
 ## API Endpoints
 
 - `GET /health` → `{"status": "ok", "database": "connected"}`
+- `GET /categories`, `GET /categories/{category_id}`, `POST /categories`, `PUT /categories/{category_id}`, `DELETE /categories/{category_id}` → category CRUD; deleting a category also deletes all its items
 - `GET /items?skip=0&limit=20` → paginated item list
 - `GET /items/{item_id}` → single item
-- `POST /items` → create item
+- `POST /items` → create item; `category_id` is required and must name an existing category (create one with `POST /categories {"name": "books"}` first, otherwise 422 or 404)
 - `PUT /items/{item_id}` → update item
 - `DELETE /items/{item_id}` → delete item
 
