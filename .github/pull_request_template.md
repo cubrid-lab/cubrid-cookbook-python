@@ -1,6 +1,15 @@
-<!-- Lessons from prior development: for a claimed gap, state the existing alternative/counterexample tested; for a material public contract/dependency/support change, link the local product decision and justify user need. For fixes, give a reproduction/regression or explain why unavailable. For temporary tooling, state purpose, owner, and removal/review trigger. Include only applicable evidence; no new required CI check. -->
-
-<!-- PR preparation: target the actual default branch (main) unless a maintainer-approved exception is documented. Keep dependent work draft until the prerequisite merges and the final diff/checks are verified. Follow the local title convention; explain the concrete before/after behavior, motivation, scope, issue/dependencies and actual test results (including skips/failures and limitations). Use closing keywords only for completed acceptance criteria. Do not claim unperformed checks or approvals. -->
+<!--
+Check the actual default branch and assignee. Document approved target exceptions.
+Keep dependent work in draft until the prerequisite merges. Recheck the diff,
+commit, CI and review after updating the base.
+Follow the local title convention. Explain the problem, before/after behavior,
+scope, risks, dependencies and actual verification, including failures and skips.
+Use closing keywords only for completed work. For a reported gap, show which
+existing alternative you tested. For a fix, give a reproduction and regression
+test or explain the limitation. For temporary tools, give an owner and exit plan.
+For maintainer-directed API, dependency or support changes, link the product
+decision. Human-led proposals may describe a pending decision under local rules.
+-->
 
 <!--
 Title: `type: description` or `type(scope): description`; add `!` before the colon
