@@ -1,4 +1,17 @@
 <!--
+Check the actual default branch and assignee. Document approved target exceptions.
+Keep dependent work in draft until the prerequisite merges. Recheck the diff,
+commit, CI and review after updating the base.
+Follow the local title convention. Explain the problem, before/after behavior,
+scope, risks, dependencies and actual verification, including failures and skips.
+Use closing keywords only for completed work. For a reported gap, show which
+existing alternative you tested. For a fix, give a reproduction and regression
+test or explain the limitation. For temporary tools, give an owner and exit plan.
+For maintainer-directed API, dependency or support changes, link the product
+decision. Human-led proposals may describe a pending decision under local rules.
+-->
+
+<!--
 Title: `type: description` or `type(scope): description`; add `!` before the colon
 for a breaking change. Types: feat, fix, docs, test, perf, refactor, ci, build,
 chore, style, revert. English, lowercase start unless the first word is an API
