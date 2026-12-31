@@ -10,7 +10,7 @@ Start here if you're new to CUBRID + Python.
 |---------|-------------|--------|
 | [connect/](./connect/) | Basic connection, metadata, cursor usage (redirect to [`pycubrid/01_connect.py`](./pycubrid/01_connect.py)) | pycubrid |
 | [crud/](./crud/) | Create, Read, Update, Delete operations (redirect to [`pycubrid/02_crud.py`](./pycubrid/02_crud.py)) | pycubrid |
-| [transactions/](./transactions/) | Commit, rollback, isolation levels (redirect to [`pycubrid/03_transactions.py`](./pycubrid/03_transactions.py)) | pycubrid |
+| [transactions/](./transactions/) | Commit, rollback, autocommit, savepoints (isolation levels are shown in [isolation-levels/](./isolation-levels/); redirect to [`pycubrid/03_transactions.py`](./pycubrid/03_transactions.py)) | pycubrid |
 | [parameterized-queries/](./parameterized-queries/) | Parameterized queries for safety and performance | pycubrid |
 | [error-handling/](./error-handling/) | Connection failures, constraint violations, timeouts (`05_error_handling.py` redirects to [`pycubrid/05_error_handling.py`](./pycubrid/05_error_handling.py)) | pycubrid |
 | [lob-handling/](./lob-handling/) | Large Object (BLOB/CLOB) operations (redirect to [`pycubrid/06_lob.py`](./pycubrid/06_lob.py)) | pycubrid |
@@ -19,6 +19,9 @@ Start here if you're new to CUBRID + Python.
 | [alembic/](./alembic/) | Programmatic Alembic migrations with CubridImpl | Alembic |
 | [json/](./json/) | Native JSON column CRUD | pycubrid |
 | [isolation-levels/](./isolation-levels/) | The 3 MVCC isolation levels CUBRID accepts (READ COMMITTED, REPEATABLE READ, SERIALIZABLE), no-dirty-read demo | pycubrid |
+| [pycubrid/](./pycubrid/) | 22 canonical DB-API 2.0 lessons (connect, CRUD, transactions, parameterized queries, errors, LOB, and more; golden-verified) | pycubrid |
+| [sqlalchemy/](./sqlalchemy/) | 7 standalone SQLAlchemy 2.0 Core and ORM recipes (session, CRUD, relationships, bulk insert, upsert, reflection, collection types) | SQLAlchemy |
+| [pandas/](./pandas/) | 6 pandas workflows with CUBRID through a SQLAlchemy engine (read_sql, parameterized queries, cleaning, groupby, to_sql, CSV export) | pandas + SQLAlchemy |
 
 Where a topic entry is marked "redirect", its script only points at the canonical,
 golden-verified recipe in `pycubrid/` and carries no `expected/` golden of its own.
