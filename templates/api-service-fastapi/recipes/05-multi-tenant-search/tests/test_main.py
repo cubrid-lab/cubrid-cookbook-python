@@ -246,6 +246,54 @@ async def test_list_contacts_search(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_list_contacts_search_escapes_like_wildcards(client: AsyncClient) -> None:
+    tenant = await create_tenant(client, "Tenant Wildcard", "tenant-wildcard")
+    tenant_id = cast(int, tenant["id"])
+    _ = await create_contact(
+        client,
+        tenant_id,
+        {
+            "first_name": "Ann",
+            "last_name": "Lee",
+            "email": "ann@example.com",
+            "city": "Seoul",
+            "status": "active",
+        },
+    )
+    _ = await create_contact(
+        client,
+        tenant_id,
+        {
+            "first_name": "Bob",
+            "last_name": "O_Neil",
+            "email": "bob@example.com",
+            "city": "Busan",
+            "status": "active",
+        },
+    )
+    _ = await create_contact(
+        client,
+        tenant_id,
+        {
+            "first_name": "Cal",
+            "last_name": "100%",
+            "email": "cal@example.com",
+            "city": "Incheon",
+            "status": "active",
+        },
+    )
+
+    resp_under = await client.get(f"/tenants/{tenant_id}/contacts", params={"q": "_"})
+    assert resp_under.status_code == 200
+    under_items = cast(list[dict[str, object]], cast(dict[str, object], resp_under.json())["items"])
+    assert [item["first_name"] for item in under_items] == ["Bob"]
+
+    resp_pct = await client.get(f"/tenants/{tenant_id}/contacts", params={"q": "%"})
+    assert resp_pct.status_code == 200
+    pct_items = cast(list[dict[str, object]], cast(dict[str, object], resp_pct.json())["items"])
+    assert [item["first_name"] for item in pct_items] == ["Cal"]
+
+@pytest.mark.asyncio
 async def test_cross_tenant_access_404(client: AsyncClient) -> None:
     tenant_a = await create_tenant(client, "Tenant Cross A", "tenant-cross-a")
     tenant_b = await create_tenant(client, "Tenant Cross B", "tenant-cross-b")
