@@ -99,12 +99,11 @@ def list_contacts(
     if city is not None:
         stmt = stmt.where(Contact.city == city)
     if q:
-        term = f"%{q}%"
         stmt = stmt.where(
             or_(
-                Contact.first_name.like(term),
-                Contact.last_name.like(term),
-                Contact.email.like(term),
+                Contact.first_name.contains(q, autoescape=True),
+                Contact.last_name.contains(q, autoescape=True),
+                Contact.email.contains(q, autoescape=True),
             )
         )
 
