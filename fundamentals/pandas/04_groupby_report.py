@@ -12,6 +12,7 @@ TABLE_NAME = "cookbook_sales_report"
 
 def main() -> int:
     engine = create_engine(DATABASE_URL)
+    error: SQLAlchemyError | None = None
 
     try:
         with engine.begin() as conn:
@@ -72,16 +73,24 @@ def main() -> int:
 
         print("\n=== Groupby report (category + region) ===")
         print(report_df)
-        return 0
     except SQLAlchemyError as exc:
-        print(f"Database error: {exc}")
-        return 1
+        error = exc
     finally:
-        with engine.begin() as conn:
-            # SECURITY: TABLE_NAME is a hardcoded constant. NEVER use f-string
-            # interpolation with text() for user-supplied values.
-            _ = conn.execute(text(f"DROP TABLE IF EXISTS {TABLE_NAME}"))
-        engine.dispose()
+        try:
+            with engine.begin() as conn:
+                # SECURITY: TABLE_NAME is a hardcoded constant. NEVER use f-string
+                # interpolation with text() for user-supplied values.
+                _ = conn.execute(text(f"DROP TABLE IF EXISTS {TABLE_NAME}"))
+        except SQLAlchemyError as exc:
+            if error is None:
+                error = exc
+        finally:
+            engine.dispose()
+
+    if error is not None:
+        print(f"Database error: {error}")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
