@@ -50,9 +50,11 @@ def transform(df: pd.DataFrame):
 
     sale_dates = pd.to_datetime(cleaned["sale_date"], errors="coerce")
     cleaned["sale_date"] = sale_dates
-    cleaned["product"] = cleaned["product"].astype(str).str.strip()
-    cleaned["category"] = cleaned["category"].astype(str).str.strip()
-    cleaned["region"] = cleaned["region"].astype(str).str.strip()
+    for column in ("product", "category", "region"):
+        text = cleaned[column]
+        # astype(str) alone turns a missing value into the text "None" with pandas 2,
+        # which dropna() below would keep; leave missing values missing.
+        cleaned[column] = text.astype(str).str.strip().where(text.notna())
 
     cleaned = cast(
         pd.DataFrame,
