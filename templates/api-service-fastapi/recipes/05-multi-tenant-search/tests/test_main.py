@@ -211,6 +211,35 @@ async def test_list_contacts_filter_by_status(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_list_contacts_search_wildcards_are_literal(client: AsyncClient) -> None:
+    tenant = await create_tenant(client, "Tenant Wild", "tenant-wild")
+    tenant_id = cast(int, tenant["id"])
+    for first, last, email in [
+        ("Ann", "Lee", "ann@example.com"),
+        ("Bob", "O_Neil", "bob@example.com"),
+        ("Cy", "Hund", "cy100%@example.com"),
+    ]:
+        _ = await create_contact(
+            client,
+            tenant_id,
+            {
+                "first_name": first,
+                "last_name": last,
+                "email": email,
+                "city": "Seoul",
+                "status": "active",
+            },
+        )
+
+    for q, expected in [("_", {"Bob"}), ("%", {"Cy"})]:
+        response = await client.get(f"/tenants/{tenant_id}/contacts", params={"q": q})
+        assert response.status_code == 200
+        body = cast(dict[str, object], response.json())
+        items = cast(list[dict[str, object]], body["items"])
+        assert {item["first_name"] for item in items} == expected
+
+
+@pytest.mark.asyncio
 async def test_list_contacts_search(client: AsyncClient) -> None:
     tenant = await create_tenant(client, "Tenant Search", "tenant-search")
     tenant_id = cast(int, tenant["id"])
