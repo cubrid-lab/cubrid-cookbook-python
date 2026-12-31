@@ -16,6 +16,7 @@ def priority_label(priority_flag: object) -> str:
 
 def main() -> int:
     engine = create_engine(DATABASE_URL)
+    error: SQLAlchemyError | None = None
 
     try:
         with engine.begin() as conn:
@@ -76,16 +77,24 @@ def main() -> int:
         # to_string() prints every column; print(df) truncates wide frames to the
         # display width, and that layout changes between pandas releases.
         print(cleaned_df.to_string())
-        return 0
     except SQLAlchemyError as exc:
-        print(f"Database error: {exc}")
-        return 1
+        error = exc
     finally:
-        with engine.begin() as conn:
-            # SECURITY: TABLE_NAME is a hardcoded constant. NEVER use f-string
-            # interpolation with text() for user-supplied values.
-            _ = conn.execute(text(f"DROP TABLE IF EXISTS {TABLE_NAME}"))
-        engine.dispose()
+        try:
+            with engine.begin() as conn:
+                # SECURITY: TABLE_NAME is a hardcoded constant. NEVER use f-string
+                # interpolation with text() for user-supplied values.
+                _ = conn.execute(text(f"DROP TABLE IF EXISTS {TABLE_NAME}"))
+        except SQLAlchemyError as exc:
+            if error is None:
+                error = exc
+        finally:
+            engine.dispose()
+
+    if error is not None:
+        print(f"Database error: {error}")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
