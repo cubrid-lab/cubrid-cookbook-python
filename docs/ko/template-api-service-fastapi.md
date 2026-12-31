@@ -84,18 +84,28 @@ app/
 ├── schemas.py       # 요청/응답 모델
 ├── crud.py          # 리포지토리 패턴 CRUD 로직
 └── routes/
-    ├── health.py    # GET /health
-    └── items.py     # Item CRUD 엔드포인트
+    ├── categories.py  # /categories CRUD 엔드포인트
+    ├── health.py      # GET /health
+    └── items.py       # Item CRUD 엔드포인트
 ```
 
 ## API 엔드포인트
 
 - `GET /health` → `{"status": "ok", "database": "connected"}`
+- `GET /categories?skip=0&limit=20` → 페이지네이션된 카테고리 목록
+- `GET /categories/{category_id}` → 단일 카테고리 조회
+- `POST /categories` → 카테고리 생성
+- `PUT /categories/{category_id}` → 카테고리 수정
+- `DELETE /categories/{category_id}` → 카테고리 삭제(해당 카테고리의 모든 항목도 함께 삭제됨)
 - `GET /items?skip=0&limit=20` → 페이지네이션된 항목 목록
 - `GET /items/{item_id}` → 단일 항목 조회
-- `POST /items` → 항목 생성
+- `POST /items` → 항목 생성(존재하는 카테고리의 `category_id` 필수)
 - `PUT /items/{item_id}` → 항목 수정
 - `DELETE /items/{item_id}` → 항목 삭제
+
+카테고리를 먼저 만든 뒤 `category_id`(필수 필드)로 해당 카테고리를 참조하는 항목을 생성합니다.
+
+카테고리를 삭제하면 ORM `cascade="all, delete-orphan"`에 의해 해당 카테고리에 속한 모든 항목도 함께 삭제됩니다.
 
 ## n8n에서 API 호출하기
 

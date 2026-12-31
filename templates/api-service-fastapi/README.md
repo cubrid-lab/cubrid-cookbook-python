@@ -68,18 +68,39 @@ app/
 ├── schemas.py       # Request/response models
 ├── crud.py          # Repository pattern CRUD logic
 └── routes/
-    ├── health.py    # GET /health
-    └── items.py     # Item CRUD endpoints
+    ├── categories.py  # /categories CRUD endpoints
+    ├── health.py      # GET /health
+    └── items.py       # Item CRUD endpoints
 ```
 
 ## API Endpoints
 
 - `GET /health` → `{"status": "ok", "database": "connected"}`
+- `GET /categories?skip=0&limit=20` → paginated category list
+- `GET /categories/{category_id}` → single category
+- `POST /categories` → create category
+- `PUT /categories/{category_id}` → update category
+- `DELETE /categories/{category_id}` → delete category (also deletes all its items)
 - `GET /items?skip=0&limit=20` → paginated item list
 - `GET /items/{item_id}` → single item
-- `POST /items` → create item
+- `POST /items` → create item (requires `category_id` of an existing category)
 - `PUT /items/{item_id}` → update item
 - `DELETE /items/{item_id}` → delete item
+
+Create a category first, then an item that refers to it by `category_id` (a required field):
+
+```bash
+curl -sS -X POST http://localhost:8000/categories \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"books","val":"cookbook"}'
+# Example response: {"id":1,"name":"books","val":"cookbook"}
+
+curl -sS -X POST http://localhost:8000/items \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"cookbook-item","val":"first item","category_id":1}'
+```
+
+Deleting a category also deletes every item in it (ORM `cascade="all, delete-orphan"`).
 
 ## Call the API from n8n
 
