@@ -114,6 +114,7 @@ class SimpleDataAgent:
                             result += f"\n  {row}"
                     except pycubrid.Error as e:
                         result = f"Query failed: {e.msg}"
+                        status = "failed"
         else:
             result = f"Unsupported tool: {tool}"
             status = "failed"

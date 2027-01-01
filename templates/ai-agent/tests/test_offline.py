@@ -107,6 +107,50 @@ def test_agent_rejects_unsupported_tool_without_querying(monkeypatch):
     assert record.call_args.kwargs["status"] == "failed"
 
 
+def test_agent_execute_query_records_success(monkeypatch):
+    module = load_recipe("04_agent_loop.py")
+    conn = MagicMock()
+    cursor = conn.cursor.return_value
+    cursor.fetchall.return_value = [("Notebook", 12.50), ("Pen", 2.00)]
+    monkeypatch.setattr(module._agent_state, "create_session", lambda *args, **kwargs: 17)
+    record = MagicMock()
+    monkeypatch.setattr(module._agent_state, "record_tool_call", record)
+    agent = module.SimpleDataAgent(conn, "test-query")
+    sql = "SELECT item_name, price FROM cookbook_agent_products"
+
+    result = agent.act("execute_query", {"sql": sql})
+
+    assert result == "Query returned 2 rows\n  ('Notebook', 12.5)\n  ('Pen', 2.0)"
+    cursor.execute.assert_called_once_with(sql)
+    cursor.fetchall.assert_called_once_with()
+    cursor.close.assert_called_once_with()
+    assert record.call_args.args == (conn, 17, "execute_query")
+    assert record.call_args.kwargs["status"] == "completed"
+    assert record.call_args.kwargs["result"] == {"summary": result[:100]}
+
+
+@pytest.mark.parametrize("failure_at", ["execute", "fetchall"])
+def test_agent_execute_query_records_failed_query(failure_at, monkeypatch):
+    module = load_recipe("04_agent_loop.py")
+    conn = MagicMock()
+    cursor = conn.cursor.return_value
+    monkeypatch.setattr(module._agent_state, "create_session", lambda *args, **kwargs: 17)
+    record = MagicMock()
+    monkeypatch.setattr(module._agent_state, "record_tool_call", record)
+    getattr(cursor, failure_at).side_effect = module.pycubrid.ProgrammingError(
+        'Unknown class "nope"'
+    )
+    agent = module.SimpleDataAgent(conn, "test-query")
+
+    result = agent.act("execute_query", {"sql": "SELECT * FROM nope"})
+
+    assert result == 'Query failed: Unknown class "nope"'
+    cursor.close.assert_called_once_with()
+    assert record.call_args.args == (conn, 17, "execute_query")
+    assert record.call_args.kwargs["status"] == "failed"
+    assert record.call_args.kwargs["result"] == {"summary": 'Query failed: Unknown class "nope"'}
+
+
 INSERT_CASES = [
     ("01_agent_state.py", "create_session", ("session",)),
     ("01_agent_state.py", "add_message", (1, "user", "Hello")),
