@@ -293,6 +293,7 @@ async def test_list_contacts_search_escapes_like_wildcards(client: AsyncClient) 
     pct_items = cast(list[dict[str, object]], cast(dict[str, object], resp_pct.json())["items"])
     assert [item["first_name"] for item in pct_items] == ["Cal"]
 
+
 @pytest.mark.asyncio
 async def test_cross_tenant_access_404(client: AsyncClient) -> None:
     tenant_a = await create_tenant(client, "Tenant Cross A", "tenant-cross-a")
