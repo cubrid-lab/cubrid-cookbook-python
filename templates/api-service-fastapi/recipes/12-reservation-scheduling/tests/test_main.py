@@ -229,3 +229,40 @@ def test_list_reservations_in_window(client: TestClient) -> None:
     assert listed.status_code == 200
     keys = [item["reservation_key"] for item in listed.json()]
     assert keys == ["r1", "r2"]
+
+
+@pytest.mark.parametrize(
+    ("from_at", "to_at"),
+    [
+        pytest.param("2026-01-01T09:00:00+09:00", "2026-01-01T10:00:00+09:00", id="same-offset"),
+        pytest.param("2026-01-01T00:00:00", "2026-01-01T01:00:00", id="no-offset-is-utc"),
+        pytest.param("2026-01-01T00:00:00", "2026-01-01T10:00:00+09:00", id="mixed"),
+    ],
+)
+def test_list_reservations_converts_offsets_to_utc(
+    client: TestClient, from_at: str, to_at: str
+) -> None:
+    _create_resource(client)
+    # 09:00 to 10:00 at +09:00 is 00:00 to 01:00 UTC; the second booking is 09:00 to 10:00 UTC.
+    booked = _create_reservation(
+        client, "r1", "u1", "2026-01-01T09:00:00+09:00", "2026-01-01T10:00:00+09:00"
+    )
+    later = _create_reservation(client, "r2", "u2", "2026-01-01T09:00:00", "2026-01-01T10:00:00")
+    assert booked.status_code == 201
+    assert later.status_code == 201
+
+    listed = client.get(
+        "/resources/room-a/reservations", params={"from_at": from_at, "to_at": to_at}
+    )
+    assert listed.status_code == 200
+    assert [item["reservation_key"] for item in listed.json()] == ["r1"]
+
+
+def test_list_reservations_reversed_after_conversion_400(client: TestClient) -> None:
+    _create_resource(client)
+    # 09:30 at +09:00 is 00:30 UTC, which is before 01:00 UTC.
+    listed = client.get(
+        "/resources/room-a/reservations",
+        params={"from_at": "2026-01-01T01:00:00", "to_at": "2026-01-01T09:30:00+09:00"},
+    )
+    assert listed.status_code == 400

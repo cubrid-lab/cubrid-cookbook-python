@@ -21,6 +21,7 @@ WaitlistEntry = models.WaitlistEntry
 CancelResult = schemas.CancelResult
 ReservationCreate = schemas.ReservationCreate
 ReservationOut = schemas.ReservationOut
+ReservationWindowQuery = schemas.ReservationWindowQuery
 ResourceCreate = schemas.ResourceCreate
 ResourceOut = schemas.ResourceOut
 WaitlistCreate = schemas.WaitlistCreate
@@ -133,7 +134,9 @@ def list_reservations(
     to_at: Annotated[datetime, Query(...)],
     db: Annotated[Session, Depends(get_db)],
 ) -> list[Reservation]:
-    _validate_interval(from_at, to_at)
+    # Stored times are UTC without an offset, so convert the window before comparing.
+    window = ReservationWindowQuery(from_at=from_at, to_at=to_at)
+    _validate_interval(window.from_at, window.to_at)
     resource = db.query(Resource).filter(Resource.resource_key == resource_key).first()
     if resource is None:
         raise HTTPException(status_code=404, detail="resource not found")
@@ -142,8 +145,8 @@ def list_reservations(
         db.query(Reservation)
         .filter(
             Reservation.resource_id == resource.id,
-            Reservation.start_at < to_at,
-            Reservation.end_at > from_at,
+            Reservation.start_at < window.to_at,
+            Reservation.end_at > window.from_at,
         )
         .order_by(Reservation.start_at.asc(), Reservation.id.asc())
         .all()
