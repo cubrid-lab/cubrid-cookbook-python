@@ -249,7 +249,7 @@ When you find a problem outside your current task, do not fix it in the same pul
 
 - Worth an issue: a bug you reproduced, documentation that does not match the real behavior, or something that works differently on a supported CUBRID version.
 - Not worth an issue: style preferences, guesses, and general refactoring ideas.
-- Search open and closed issues and open pull requests first. If the problem is already there, show the person that link instead.
+- Search open and closed issues and open pull requests first. If it is already open, show the person that link instead. If a fixed problem is back, offer a new issue that links the old one.
 - Give a minimal reproduction, the expected and actual results, and the CUBRID, Python and package versions you used. Say "not verified" for anything you did not run.
 - Leave out passwords, connection details, and private code or data. Never put a vulnerability in a public issue; follow [SECURITY.md](SECURITY.md).
 - Show the draft to the person you work with, and file it only after they agree. If nobody can answer, put the draft in your final report instead.
