@@ -10,7 +10,8 @@ PIP := $(PYTHON) -m pip
 RUFF := ruff
 CSQL := $(DOCKER_COMPOSE) exec -T cubrid csql -u dba testdb
 TRY_SQL := SELECT id, note FROM cookbook_first_cubrid_notes ORDER BY id
-export SQL
+# $(value) passes SQL on as typed; otherwise Make would expand a "$" in the statement.
+export LAB_SQL = $(value SQL)
 UP_TIMEOUT ?= 120
 UP_PROBE_TIMEOUT ?= 5
 UP_INTERVAL ?= 2
@@ -63,7 +64,7 @@ try: ## Start the lab, add the tutorial's sample table if it is missing and quer
 
 csql: ## Open CUBRID's own SQL shell on the running lab, or run one statement with SQL="..."
 ifdef SQL
-	@$(CSQL) -c "$$SQL"
+	@$(CSQL) -c "$$LAB_SQL"
 else
 	$(DOCKER_COMPOSE) exec cubrid csql -u dba testdb
 endif
