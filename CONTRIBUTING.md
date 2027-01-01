@@ -1244,7 +1244,7 @@ Use the same decision labels for every PR, whether human-authored or AI-assisted
 - **`COMMENT`** when asking a question or when a review is not yet decisive. The author cannot approve their own PR; never imply an AI review is an independent human approval.
 - Code approval and GitHub Actions **run approval** are separate. `action_required`, pending, failed or stale required CI checks do not permit merge, even if a code review is approved. Confirm final-head CI, resolved blocking findings, applicable independent/security/integration requirements and the maintainer's merge decision before merging.
 
-See [AGENTS.md — PR review outcomes](AGENTS.md#pr-review-outcomes-common-decision-rules). Existing repository-specific branch, release, security and required-review safeguards continue to apply.
+See [Pull request guide — PR review outcomes](docs/internal/agents/pull-requests.md#pr-review-outcomes-common-decision-rules). Existing repository-specific branch, release, security and required-review safeguards continue to apply.
 
 This repository also follows the CUBRID Lab [PR review standard](https://github.com/cubrid-lab/.github/blob/main/docs/PR_REVIEW_STANDARD.md): check automated review results and reply to every review comment before merging, get an independent review for library code, public API, CI/publish workflows and release notes, and never approve your own PR. Where another rule in this guide asks for less, the standard applies.
 
@@ -1446,7 +1446,7 @@ live CUBRID requirements for real changes. The opt-in [agent evaluations](agent-
 are not code or merge gates. Record observed outcomes and review before expanding
 the pilot. In a PR, describe material agent involvement and the scope of human
 verification; no particular AI tool is required. Do not claim human review or
-approval that did not occur. See [AGENTS.md](AGENTS.md#bounded-autonomous-contribution-pilot)
+approval that did not occur. See the [autonomous work guide](docs/internal/agents/autonomous-work.md#bounded-autonomous-contribution-pilot)
 for the local pilot rules. All existing review, CI and security rules still apply.
 
 ## Pull request and commit titles
