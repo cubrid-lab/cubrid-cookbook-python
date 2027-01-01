@@ -22,6 +22,70 @@ Use English for GitHub issues, pull requests, and comments; localized documentat
 is welcome, and no specific tool is required.
 
 
+## Try CUBRID in five minutes
+
+Before you change a recipe, run one against a real CUBRID server. You need Docker with
+Compose v2, `make` and Python 3.11 or later. The first start also downloads the
+database image, which takes longer on a slow connection.
+
+**1. Start it.** From your clone of this repository:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r fundamentals/pycubrid/requirements.txt pytest
+make try
+```
+
+`make try` starts CUBRID on this machine, adds a small sample table and shows its two rows.
+Port 33000 must be free: if Docker says it is already allocated, stop the program that uses it.
+
+**2. Query it.** First with CUBRID's own SQL shell, then from Python:
+
+```bash
+make csql SQL="SELECT note FROM cookbook_first_cubrid_notes WHERE id = 1"
+python quickstart/first-cubrid/01_first_query.py
+```
+
+`make csql` without `SQL` opens the shell, where you can type any SQL. End a statement
+with `;` and leave with `;exit`. This is a practice database, so create tables and try things.
+
+**3. Change a recipe and run it again.** Run one, and read its output:
+
+```bash
+python fundamentals/pycubrid/02_crud.py
+```
+
+Now open that file, change the name filter `"%li%"` to `"%an%"` and run it again: the
+filtered list shows Diana instead of Alice and Charlie (its heading still says `li`).
+Then compare every pycubrid recipe with its recorded output, which is the live check CI
+runs for these recipes:
+
+```bash
+make verify-goldens VERIFY_PATHS=fundamentals/pycubrid
+```
+
+It reports `MISMATCH` for `02_crud.py` and prints the lines you changed. Undo the edit
+with `git checkout fundamentals/pycubrid/02_crud.py`, run the check again, and every
+recipe passes. Each recipe creates and drops its own `cookbook_` tables.
+
+**4. Stop it.** Remove the sample table, with any rows you added to it, then stop the database:
+
+```bash
+python quickstart/first-cubrid/04_cleanup.py
+make docker-down
+```
+
+`make docker-down` keeps everything else you created for the next `make try`. If a step
+fails, see [first-run problems](TROUBLESHOOTING.md). For a slower introduction, follow
+the [first CUBRID tutorial](quickstart/first-cubrid/README.md).
+
+**In your pull request.** If you changed SQL, connections, types or transactions, add
+the command you ran, the CUBRID version and what it printed.
+`make csql SQL="SELECT VERSION()"` shows the version. If you could not run it, say so;
+that does not stop you from opening the pull request. Changes to documentation only
+do not need this.
+
 ## Suggest improvements and credit problem discovery
 
 You can contribute by **finding problems**, not just implementing a ready-made
@@ -47,6 +111,7 @@ identities or require repetitive credit boilerplate.
 
 ## Table of Contents
 
+- [Try CUBRID in five minutes](#try-cubrid-in-five-minutes)
 - [Development Workflow](#development-workflow)
 - [Adding Examples](#adding-examples)
 - [Code Style](#code-style)
