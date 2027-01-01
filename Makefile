@@ -10,8 +10,10 @@ PIP := $(PYTHON) -m pip
 RUFF := ruff
 CSQL := $(DOCKER_COMPOSE) exec -T cubrid csql -u dba testdb
 TRY_SQL := SELECT id, note FROM cookbook_first_cubrid_notes ORDER BY id
-# $(value) passes SQL on as typed; otherwise Make would expand a "$" in the statement.
+# Pass SQL on as typed: without $(value) and unexport, Make would expand "$(...)" in the
+# statement and could run it as a command on this machine.
 export LAB_SQL = $(value SQL)
+unexport SQL
 UP_TIMEOUT ?= 120
 UP_PROBE_TIMEOUT ?= 5
 UP_INTERVAL ?= 2
