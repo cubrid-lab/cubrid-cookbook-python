@@ -260,6 +260,44 @@ Show a draft instead of filing when the person has not said yes, when you could 
 - Never put a vulnerability in a public issue, including a server crash or a way around a safety check; follow [SECURITY.md](SECURITY.md).
 - Leave out passwords, connection details, and private code or data.
 
+## Verify before you claim
+
+"Reproduced", "fixed" and "works" need output from a real CUBRID in the current task. Reading the code or passing offline tests is not enough for a claim about database behavior.
+
+### Check an issue
+
+Someone other than the finder should do this: another person, or an agent in a new session.
+
+1. **Use only what the issue says.** Run its reproduction on fresh tables. If you need a step that is not written there, note it.
+2. **Find where it goes wrong.** Run the same SQL with pycubrid alone and with `make csql`. The first place where the result is wrong shows whether the cause is the recipe, a library or the server.
+3. **Check what is expected.** Compare with this repository's documentation and with a supported CUBRID version. A documented limit is not a bug.
+4. **Give one result:** reproduced, not reproduced, or not enough information, with the evidence below. Comment on the issue only if the person agreed. For an existing `good first issue`, give the result to the person instead.
+
+A maintainer decides what happens next. Do not close, relabel or prioritize the issue because of your result.
+
+### Check a fix
+
+- Show that the new test fails without the fix and passes with it. Run both.
+- Write the value, commit, and read it back on a new connection.
+- Cause the error once, then show that the same connection still works after a rollback.
+- Run the cases next to the change again, not only the one from the issue.
+
+### Evidence
+
+Give the commit, the exact commands, the output of `SELECT VERSION()`, the package versions, and the output of both runs. Copy the output as it is. You may cut it with `...`, and you must remove passwords and private data. For anything that you did not run, write "not verified" and why.
+
+### A separate server for checking
+
+Use this for another CUBRID version or a clean database. It has its own containers, port and data, so the person's database is not touched. Never open existing data with another CUBRID version.
+
+```bash
+make docker-up COMPOSE_PROJECT_NAME=cubrid-cookbook-python-verify CUBRID_TEST_PORT=33114 CUBRID_VERSION=11.4
+make csql COMPOSE_PROJECT_NAME=cubrid-cookbook-python-verify CUBRID_TEST_PORT=33114 CUBRID_VERSION=11.4 SQL="SELECT VERSION()"
+docker compose -p cubrid-cookbook-python-verify down -v    # deletes only this separate server and its data
+```
+
+Repeat the settings on every command, and connect your script to port 33114. `make try` works only on port 33000, so use `make docker-up` here.
+
 ## Validation
 
 - `make check test` from the repository root (offline contributor checks, as CI runs them; the
