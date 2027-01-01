@@ -239,21 +239,26 @@ Reproduce with the recipe itself, and use `make csql` to look at the data.
 - If a command fails, for example because port 33000 is taken, stop and report it. Do not test another server instead.
 - Start both runs from the same data: use tables of your own, and recreate them in between. Check first which tables your run drops or rewrites, because the database may already hold the person's tables.
 - Show the person you work with the command, the CUBRID version and both results, and suggest that they run it themselves.
+- While the server is running, also try the cases next to your change: NULL, empty and Korean values, the smallest and largest values, and a second run on the same connection. For a problem outside your task, follow "Report problems you find along the way" below.
 - If Docker is not available, say that this was not run. Offline tests do not replace it.
 - Changes to documentation only do not need it.
 - When both runs are done, `make docker-down` stops CUBRID and keeps the data. If CUBRID was already running before you started, leave it running. Do not delete the Docker volumes unless the person asks: the data may be theirs.
 
 ## Report problems you find along the way
 
-When you find a problem outside your current task, do not fix it in the same pull request, and do not leave it only in the chat. Offer to file an issue for it in the repository whose code or documentation must change.
+When you find a problem outside your current task, do not fix it in the same pull request, and do not leave it only in the chat. Reproduce it on a real CUBRID, then file an issue in the repository whose code or documentation must change.
 
-- Worth an issue: a bug you reproduced, documentation that does not match the real behavior, or something that works differently on a supported CUBRID version.
-- Not worth an issue: style preferences, guesses, and general refactoring ideas.
-- Search open and closed issues and open pull requests first. If it is already open, show the person that link instead. If a fixed problem is back, offer a new issue that links the old one.
-- Give a minimal reproduction, the expected and actual results, and the CUBRID, Python and package versions you used. Say "not verified" for anything you did not run.
-- Leave out passwords, connection details, and private code or data. Never put a vulnerability in a public issue; follow [SECURITY.md](SECURITY.md).
-- Show the draft to the person you work with, and file it only after they agree. If nobody can answer, put the draft in your final report instead.
-- Say in the issue that an AI agent helped to find or write it.
+1. **Ask once, before the first issue.** Ask the person you work with whether you may file the problems you find in this task as issues from their account. A yes covers the whole task. If they already asked you to file issues, do not ask again.
+2. **Reproduce it on a real server.** Use the commands in "Try it on a real CUBRID", and run the reproduction twice, each time from fresh tables of your own.
+3. **Search for duplicates.** Look at open and closed issues and pull requests, including merged ones. If it is already open, show the person that link instead. If a fixed problem is back, file a new issue that links the old one.
+4. **File it and show the link.** Use the fields of the bug report form: a minimal reproduction, the expected and actual results, and the CUBRID, Python and package versions you used. Say that an AI agent found it and that it was reproduced on a real server.
+
+Show a draft instead of filing when the person has not said yes, when you could not run CUBRID, or when the two runs differ. Mark what you did not run as "not verified". If nobody can answer, put the draft in your final report.
+
+- Worth an issue: a bug, documentation that does not match the real behavior, or something that works differently on a supported CUBRID version. Style preferences, guesses and general refactoring ideas are not.
+- File at most three issues per task, the ones that affect users most. List the others in your final report.
+- Never put a vulnerability in a public issue, including a server crash or a way around a safety check; follow [SECURITY.md](SECURITY.md).
+- Leave out passwords, connection details, and private code or data.
 
 ## Validation
 
