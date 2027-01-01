@@ -1259,7 +1259,7 @@ This repository also follows the CUBRID Lab [PR review standard](https://github.
 
 2. **Verify your example works** against a live CUBRID instance:
    ```bash
-   docker compose up -d
+   make try
    # Run your example and confirm it works
    ```
 
