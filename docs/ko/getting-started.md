@@ -19,6 +19,8 @@ source .venv/bin/activate      # Windows: .venv\Scripts\activate
 
 0단계와 1, 2번 경로가 실행하는 것은 클론 안에 있습니다. `make docker-up`과 예제 스크립트는 PyPI 패키지가 아니라 클론에 있습니다. 가상 환경을 쓰면 Debian, Ubuntu, Homebrew Python에서 `pip install`이 `externally-managed-environment` 오류로 실패하는 일도 없습니다.
 
+선택 사항인 환경 재정의는 루트 [`.env.example`](https://github.com/cubrid-lab/cubrid-cookbook-python/blob/main/.env.example)에 정리되어 있으며, 어떤 예제가 내보낸 환경에서 `CUBRID_*` 또는 `DATABASE_URL`을 읽고 어떤 예제의 연결 설정이 코드에 고정되어 있는지 확인할 수 있습니다.
+
 ## 0. CUBRID 시작 (모든 경로 공통)
 
 ```bash
