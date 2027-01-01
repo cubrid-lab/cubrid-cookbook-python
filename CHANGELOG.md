@@ -49,7 +49,7 @@ Entries that were shortened in December 2026 keep their full original text in [t
 ### Added
 
 - **Try CUBRID with one command** — `make try` starts the lab, adds the first tutorial's small sample table when it is missing and queries it; a rerun keeps your rows. `make csql` opens CUBRID's own SQL shell on the running lab, and `make csql SQL="..."` runs one statement. Neither deletes data.
-  by @yeongseon.
+  [#793](https://github.com/cubrid-lab/cubrid-cookbook-python/pull/793) by @yeongseon.
 - **Local RAG example (`templates/rag`)** — a localhost-only Compose stack (CUBRID 11.4, Qdrant 1.15.5, Ollama 0.12.3) keeps documents in CUBRID and their vectors in Qdrant, and answers `POST /ask` with a local model and source citations. Set `RAG_SOURCE_TABLE` to index one table or view of your own through a `SELECT`-only account; the README covers the mapping and the length limits. It is a learning example without authentication, authorization or cross-store atomicity. Offline tests run in `make test`; the full stack was run by hand and is not part of CI.
   [#554](https://github.com/cubrid-lab/cubrid-cookbook-python/pull/554), [#713](https://github.com/cubrid-lab/cubrid-cookbook-python/pull/713) by @yeongseon. Issue [#652](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/652).
 - **CUBRIDdb-to-pycubrid migration guide (`migration/cubriddb-to-pycubrid`)** — four runnable recipes and a README, also in Korean, on connections, autocommit, parameters, rows, LOBs, errors and transactions. Statements about the official driver come from the source of cubrid-python `v11.3.0.51` and were not run; the guide claims no drop-in or full CCI parity. The recipes need `pycubrid>=1.6.1`.
