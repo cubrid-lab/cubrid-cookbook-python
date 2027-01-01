@@ -54,6 +54,7 @@ docker-clean: ## DESTRUCTIVE: stop CUBRID and delete its containers and volumes,
 # The sample is the first-cubrid tutorial's own table. The script refuses to touch an
 # existing one, so a rerun only reads it back and keeps whatever you changed.
 try: ## Start the lab, add the tutorial's sample table if it is missing and query it (needs pycubrid)
+	@case "$(CUBRID_TEST_PORT)" in ""|33000) ;; *) echo "make try needs port 33000: the sample script always connects to localhost:33000, so with CUBRID_TEST_PORT=$(CUBRID_TEST_PORT) it could reach another server. Unset CUBRID_TEST_PORT and free port 33000." >&2; exit 1;; esac
 	@$(PYTHON) -c 'import pycubrid' || { echo "Install the driver first: $(PIP) install -r quickstart/first-cubrid/requirements.txt" >&2; exit 1; }
 	@$(MAKE) --no-print-directory docker-up
 	@$(CSQL) -c "$(TRY_SQL)" >/dev/null 2>&1 || $(PYTHON) quickstart/first-cubrid/02_save_and_verify.py

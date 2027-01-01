@@ -822,6 +822,32 @@ class MakeTargetSemanticsTests(unittest.TestCase):
         self.assertEqual(ran["up"], ran["docker-up"])
         self.assertEqual(ran["down"], ran["docker-down"])
 
+    def test_try_refuses_another_port_before_it_runs_anything(self) -> None:
+        # The sample script always connects to localhost:33000. With the lab on another
+        # port it could create the sample table on an unrelated server.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            calls = root / "calls"
+            for name in ("docker", "python3"):
+                fake = root / name
+                fake.write_text(f'#!/bin/sh\necho "{name} $*" >> {calls}\n', encoding="utf-8")
+                fake.chmod(0o755)
+            result = subprocess.run(
+                ["make", "--no-print-directory", "-f", str(ROOT / "Makefile"), "try"],
+                cwd=ROOT,
+                env={
+                    **os.environ,
+                    "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
+                    "CUBRID_TEST_PORT": "33200",
+                },
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("CUBRID_TEST_PORT=33200", result.stderr)
+            self.assertFalse(calls.exists(), "make try ran a command on another port")
+
     def run_lab_target(self, *arguments: str, sample_exists: bool = True) -> tuple[str, list[str]]:
         """Run a lab target with fake docker and python3; return docker's last argument and all calls."""
         with tempfile.TemporaryDirectory() as directory:
