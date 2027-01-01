@@ -225,6 +225,22 @@ message at merge time is not checked, so do not add foreign closing keywords the
 - Before closing, preserve contributor evidence and open PRs, and recheck stale
   dependency/checklist state.
 
+## Try it on a real CUBRID
+
+Before you change SQL, connections, types or transactions in a recipe, reproduce the current behavior on a real server. Run the same thing again after the change.
+
+```bash
+make try
+make csql SQL="SELECT VERSION()"
+```
+
+`make try` starts CUBRID in Docker and waits for it. Use `make csql SQL="..."` or the recipe itself to reproduce.
+
+- Show the person you work with the command, the CUBRID version and both results, and suggest that they run it themselves.
+- If Docker is not available, say that this was not run. Offline tests do not replace it.
+- Changes to documentation only do not need it.
+- Do not run `make docker-clean` unless the person asks: it deletes their data.
+
 ## Validation
 
 - `make check test` from the repository root (offline contributor checks, as CI runs them; the
