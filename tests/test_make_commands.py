@@ -899,7 +899,7 @@ case "$*" in *02_save_and_verify.py) touch {marker} ;; esac
     def test_csql_opens_a_shell_or_passes_one_statement_unchanged(self) -> None:
         _, calls = self.run_lab_target("csql")
         self.assertEqual(calls, ["docker compose exec cubrid csql -u dba testdb"])
-        statement = """SELECT 'it works', "id" FROM db_root; -- `x`"""
+        statement = """SELECT 'it works', "id", '$5' FROM db_root; -- `x`"""
         last_argument, calls = self.run_lab_target("csql", f"SQL={statement}")
         # csql -c takes the whole statement as one argument; a split one would end here as "`x`".
         self.assertEqual(last_argument, statement)
