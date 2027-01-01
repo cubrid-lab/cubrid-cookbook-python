@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from urllib.error import HTTPError
 
 import pytest
 
@@ -198,3 +199,189 @@ def test_mapped_rows_keep_their_identity_and_only_plain_names_are_accepted():
 
     with pytest.raises(ValueError, match="not a table or column name"):
         read_source_documents(conn, SourceTable("pages; DROP", "no", "heading", "body", "url"))
+
+
+@pytest.fixture
+def qdrant_recorder(monkeypatch):
+    """Run the real Qdrant class while recording its HTTP requests."""
+    import pipeline
+
+    calls = []
+    responses = []
+
+    def fake_request_json(url, *, method="GET", payload=None):
+        calls.append({"url": url, "method": method, "payload": payload})
+
+        if not responses:
+            raise AssertionError(f"Unexpected request: {method} {url}")
+
+        response = responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+    monkeypatch.setattr(pipeline, "request_json", fake_request_json)
+    return pipeline.Qdrant(), calls, responses
+
+
+def http_error(status):
+    return HTTPError(
+        url="http://example.test",
+        code=status,
+        msg="Simulated HTTP error",
+        hdrs=None,
+        fp=None,
+    )
+
+
+def collection_response(size):
+    return {
+        "result": {
+            "config": {
+                "params": {
+                    "vectors": {"size": size},
+                }
+            }
+        }
+    }
+
+
+def test_qdrant_creates_missing_collection(qdrant_recorder):
+    qdrant, calls, responses = qdrant_recorder
+    responses.extend([http_error(404), {}])
+
+    qdrant.ensure_collection(384)
+
+    endpoint = f"{qdrant.url}/collections/cookbook_rag_demo_vectors"
+    assert calls == [
+        {"url": endpoint, "method": "GET", "payload": None},
+        {
+            "url": endpoint,
+            "method": "PUT",
+            "payload": {"vectors": {"size": 384, "distance": "Cosine"}},
+        },
+    ]
+
+
+def test_qdrant_accepts_existing_collection_with_matching_size(qdrant_recorder):
+    qdrant, calls, responses = qdrant_recorder
+    responses.append(collection_response(384))
+
+    qdrant.ensure_collection(384)
+
+    assert len(calls) == 1
+    assert calls[0]["method"] == "GET"
+
+
+def test_qdrant_rejects_existing_collection_with_different_size(qdrant_recorder):
+    qdrant, calls, responses = qdrant_recorder
+    responses.append(collection_response(768))
+
+    with pytest.raises(ValueError, match="dimension mismatch"):
+        qdrant.ensure_collection(384)
+
+    assert len(calls) == 1
+    assert calls[0]["method"] == "GET"
+
+
+def test_qdrant_propagates_other_http_errors(qdrant_recorder):
+    qdrant, calls, responses = qdrant_recorder
+    error = http_error(500)
+    responses.append(error)
+
+    with pytest.raises(HTTPError) as caught:
+        qdrant.ensure_collection(384)
+
+    assert caught.value is error
+    assert len(calls) == 1
+    assert calls[0]["method"] == "GET"
+
+
+def test_qdrant_rejects_zero_dimensions_before_request(qdrant_recorder):
+    qdrant, calls, _ = qdrant_recorder
+
+    with pytest.raises(ValueError, match="positive"):
+        qdrant.ensure_collection(0)
+
+    assert calls == []
+
+
+def test_qdrant_replaces_only_the_given_documents_points(qdrant_recorder):
+    qdrant, calls, responses = qdrant_recorder
+    points = [
+        {
+            "id": "point-1",
+            "vector": [0.25, 0.5],
+            "payload": {"doc_id": "doc-123", "chunk_id": "chunk-1"},
+        }
+    ]
+    responses.extend([{}, {}])
+
+    qdrant.replace_document("doc-123", points)
+
+    endpoint = f"{qdrant.url}/collections/cookbook_rag_demo_vectors/points"
+    assert calls == [
+        {
+            "url": f"{endpoint}/delete?wait=true",
+            "method": "POST",
+            "payload": {
+                "filter": {
+                    "must": [{"key": "doc_id", "match": {"value": "doc-123"}}],
+                }
+            },
+        },
+        {
+            "url": f"{endpoint}?wait=true",
+            "method": "PUT",
+            "payload": {"points": points},
+        },
+    ]
+
+
+def test_qdrant_empty_replacement_only_deletes(qdrant_recorder):
+    qdrant, calls, responses = qdrant_recorder
+    responses.append({})
+
+    qdrant.replace_document("doc-123", [])
+
+    endpoint = f"{qdrant.url}/collections/cookbook_rag_demo_vectors/points"
+    assert calls == [
+        {
+            "url": f"{endpoint}/delete?wait=true",
+            "method": "POST",
+            "payload": {
+                "filter": {
+                    "must": [{"key": "doc_id", "match": {"value": "doc-123"}}],
+                }
+            },
+        }
+    ]
+
+
+def test_qdrant_search_returns_points(qdrant_recorder):
+    qdrant, calls, responses = qdrant_recorder
+    points = [{"id": "point-1", "payload": {"doc_id": "doc-123"}}]
+    responses.append({"result": {"points": points}})
+
+    result = qdrant.search([0.25, 0.5], limit=3)
+
+    assert result == points
+    assert calls == [
+        {
+            "url": (f"{qdrant.url}/collections/cookbook_rag_demo_vectors/points/query"),
+            "method": "POST",
+            "payload": {
+                "query": [0.25, 0.5],
+                "limit": 3,
+                "with_payload": True,
+            },
+        }
+    ]
+
+
+@pytest.mark.parametrize("response", [{}, {"result": {}}, {"result": {"points": []}}])
+def test_qdrant_search_returns_empty_list_when_no_points(qdrant_recorder, response):
+    qdrant, _, responses = qdrant_recorder
+    responses.append(response)
+
+    assert qdrant.search([0.25, 0.5], limit=3) == []
