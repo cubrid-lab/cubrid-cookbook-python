@@ -138,6 +138,8 @@ Entries that were shortened in December 2026 keep their full original text in [t
 
 ### Fixed
 
+- **The FastAPI reservation recipe finds bookings when you search with a time zone offset** — `GET /resources/{key}/reservations` compared `from_at` and `to_at` as sent with the stored UTC times, so a `+09:00` search returned the wrong bookings and mixing times with and without an offset answered `500`. Both are now converted to UTC first; times without an offset are still read as UTC.
+  [#795](https://github.com/cubrid-lab/cubrid-cookbook-python/pull/795) by @himanshu-gupta15 (first contribution). Issue [#758](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/758).
 - **The FastAPI template lists items and categories in a fixed order** — `GET /items` and `GET /categories` sort by primary key before `skip` and `limit` apply, so pages no longer depend on the order in which the database returns rows.
   [#744](https://github.com/cubrid-lab/cubrid-cookbook-python/pull/744) by @AyushX1602. Issue [#733](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/733).
 - **The FastAPI template refuses `null` for required fields** — `PUT /categories/{category_id}` answered `409` when `name` was `null`, and `PUT /items/{item_id}` did the same for `name`, `cnt` or `category_id`; they now answer `422` and name the field. Leaving a field out still keeps its value.
