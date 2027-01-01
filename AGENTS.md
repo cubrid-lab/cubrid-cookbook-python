@@ -232,17 +232,16 @@ Before you change SQL, connections, types or transactions in a recipe, reproduce
 ```bash
 make try                             # start CUBRID in Docker and wait for it
 make csql SQL="SELECT VERSION()"     # run one statement; without SQL it opens the shell
-make docker-down                     # stop it and keep the data
 ```
 
 Reproduce with the recipe itself, and use `make csql` to look at the data.
 
 - If a command fails, for example because port 33000 is taken, stop and report it. Do not test another server instead.
-- Start both runs from the same data: use tables of your own, and recreate them in between.
+- Start both runs from the same data: use tables of your own, and recreate them in between. Check first which tables your run drops or rewrites, because the database may already hold the person's tables.
 - Show the person you work with the command, the CUBRID version and both results, and suggest that they run it themselves.
 - If Docker is not available, say that this was not run. Offline tests do not replace it.
 - Changes to documentation only do not need it.
-- `make docker-down` keeps the data. Do not delete the Docker volumes unless the person asks: the data may be theirs.
+- When both runs are done, `make docker-down` stops CUBRID and keeps the data. If CUBRID was already running before you started, leave it running. Do not delete the Docker volumes unless the person asks: the data may be theirs.
 
 ## Validation
 
