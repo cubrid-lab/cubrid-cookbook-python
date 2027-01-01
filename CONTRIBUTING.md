@@ -597,7 +597,8 @@ included.
 `python quickstart/first-cubrid/04_cleanup.py` removes that one table. `make csql`
 opens the `csql` shell in the running container (`;exit` leaves it), and
 `make csql SQL="..."` runs one statement and exits. `csql` commits each statement by
-default. Make reads `$` itself, so write `$$` for a dollar sign in `SQL`.
+default. Both the shell and Make read `$`, so inside the double quotes write `\$\$`
+for one dollar sign: `make csql SQL="SELECT '\$\$5'"` selects `$5`.
 
 `make docker-up` starts Compose, then waits up to 120 seconds for the existing
 in-container `csql` query to succeed. Each probe and failure diagnostic has a

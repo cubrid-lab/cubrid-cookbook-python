@@ -823,7 +823,7 @@ class MakeTargetSemanticsTests(unittest.TestCase):
         self.assertEqual(ran["down"], ran["docker-down"])
 
     def run_lab_target(self, *arguments: str, sample_exists: bool = True) -> tuple[str, list[str]]:
-        """Run a lab target with fake docker and python3; return its output and their calls."""
+        """Run a lab target with fake docker and python3; return docker's last argument and all calls."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             calls = root / "calls"
@@ -836,6 +836,8 @@ class MakeTargetSemanticsTests(unittest.TestCase):
             fakes = {
                 "docker": f"""#!/bin/sh
 echo "docker $*" >> {calls}
+for last; do :; done
+printf '%s' "$last" > {root}/last-argument
 case "$*" in *cookbook_first_cubrid_notes*) [ -e {marker} ] ;; esac
 """,
                 "python3": f"""#!/bin/sh
@@ -855,7 +857,8 @@ case "$*" in *02_save_and_verify.py) touch {marker} ;; esac
                 timeout=30,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            return result.stdout, calls.read_text(encoding="utf-8").splitlines()
+            last_argument = (root / "last-argument").read_text(encoding="utf-8")
+            return last_argument, calls.read_text(encoding="utf-8").splitlines()
 
     def test_try_adds_the_sample_once_and_never_removes_anything(self) -> None:
         save = "python3 quickstart/first-cubrid/02_save_and_verify.py"
@@ -871,7 +874,9 @@ case "$*" in *02_save_and_verify.py) touch {marker} ;; esac
         _, calls = self.run_lab_target("csql")
         self.assertEqual(calls, ["docker compose exec cubrid csql -u dba testdb"])
         statement = """SELECT 'it works', "id" FROM db_root; -- `x`"""
-        _, calls = self.run_lab_target("csql", f"SQL={statement}")
+        last_argument, calls = self.run_lab_target("csql", f"SQL={statement}")
+        # csql -c takes the whole statement as one argument; a split one would end here as "`x`".
+        self.assertEqual(last_argument, statement)
         self.assertEqual(
             calls, [f"docker compose exec -T cubrid csql -u dba testdb -c {statement}"]
         )
