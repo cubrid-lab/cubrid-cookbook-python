@@ -45,18 +45,30 @@ def items_view(request: HttpRequest) -> JsonResponse:
             session.close()
 
     if method == "POST":
-        _ensure_tables_initialized()
         raw_body = request.body if request.body else b"{}"
         try:
-            body: dict[str, Any] = json.loads(raw_body)
-        except json.JSONDecodeError:
+            body: Any = json.loads(raw_body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
             return JsonResponse({"error": "invalid JSON"}, status=400)
-        title = str(body.get("title", "")).strip()
-        if not title:
+
+        if not isinstance(body, dict):
+            return JsonResponse({"error": "JSON body must be an object"}, status=400)
+
+        title = body.get("title")
+        if not isinstance(title, str) or not title.strip():
             return JsonResponse({"error": "title is required"}, status=400)
+        title = title.strip()
 
-        is_active = 1 if bool(body.get("is_active", True)) else 0
+        active_value = body.get("is_active", True)
+        if not isinstance(active_value, bool) and (
+            type(active_value) is not int or active_value not in (0, 1)
+        ):
+            return JsonResponse(
+                {"error": "is_active must be a boolean or 0/1"}, status=400
+            )
+        is_active = int(active_value)
 
+        _ensure_tables_initialized()
         session = get_session()
         try:
             item = CookbookItem(title=title, is_active=is_active)
