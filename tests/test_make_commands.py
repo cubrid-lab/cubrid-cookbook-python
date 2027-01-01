@@ -822,6 +822,91 @@ class MakeTargetSemanticsTests(unittest.TestCase):
         self.assertEqual(ran["up"], ran["docker-up"])
         self.assertEqual(ran["down"], ran["docker-down"])
 
+    def test_try_refuses_another_port_before_it_runs_anything(self) -> None:
+        # The sample script always connects to localhost:33000. With the lab on another
+        # port it could create the sample table on an unrelated server.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            calls = root / "calls"
+            for name in ("docker", "python3"):
+                fake = root / name
+                fake.write_text(f'#!/bin/sh\necho "{name} $*" >> {calls}\n', encoding="utf-8")
+                fake.chmod(0o755)
+            result = subprocess.run(
+                ["make", "--no-print-directory", "-f", str(ROOT / "Makefile"), "try"],
+                cwd=ROOT,
+                env={
+                    **os.environ,
+                    "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
+                    "CUBRID_TEST_PORT": "33200",
+                },
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("CUBRID_TEST_PORT=33200", result.stderr)
+            self.assertFalse(calls.exists(), "make try ran a command on another port")
+
+    def run_lab_target(self, *arguments: str, sample_exists: bool = True) -> tuple[str, list[str]]:
+        """Run a lab target with fake docker and python3; return docker's last argument and all calls."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            calls = root / "calls"
+            # Until the tutorial script has run, a query of its table fails like csql does.
+            marker = root / "sample-exists"
+            if sample_exists:
+                marker.touch()
+            binaries = root / "bin"
+            binaries.mkdir()
+            fakes = {
+                "docker": f"""#!/bin/sh
+echo "docker $*" >> {calls}
+for last; do :; done
+printf '%s' "$last" > {root}/last-argument
+case "$*" in *cookbook_first_cubrid_notes*) [ -e {marker} ] ;; esac
+""",
+                "python3": f"""#!/bin/sh
+echo "python3 $*" >> {calls}
+case "$*" in *02_save_and_verify.py) touch {marker} ;; esac
+""",
+            }
+            for name, body in fakes.items():
+                (binaries / name).write_text(body, encoding="utf-8")
+                (binaries / name).chmod(0o755)
+            result = subprocess.run(
+                ["make", "--no-print-directory", "-f", str(ROOT / "Makefile"), *arguments],
+                cwd=ROOT,
+                env={**os.environ, "PATH": f"{binaries}{os.pathsep}{os.environ['PATH']}"},
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            last_argument = (root / "last-argument").read_text(encoding="utf-8")
+            return last_argument, calls.read_text(encoding="utf-8").splitlines()
+
+    def test_try_adds_the_sample_once_and_never_removes_anything(self) -> None:
+        save = "python3 quickstart/first-cubrid/02_save_and_verify.py"
+        for sample_exists, expected_saves in ((False, 1), (True, 0)):
+            with self.subTest(sample_exists=sample_exists):
+                _, calls = self.run_lab_target("try", sample_exists=sample_exists)
+                self.assertEqual(calls.count(save), expected_saves)
+                self.assertIn("docker compose up -d", calls)
+                self.assertIn("SELECT id, note FROM cookbook_first_cubrid_notes", calls[-1])
+                self.assertFalse(any(" down" in call or "DROP" in call for call in calls), calls)
+
+    def test_csql_opens_a_shell_or_passes_one_statement_unchanged(self) -> None:
+        _, calls = self.run_lab_target("csql")
+        self.assertEqual(calls, ["docker compose exec cubrid csql -u dba testdb"])
+        statement = """SELECT 'it works', "id" FROM db_root; -- `x`"""
+        last_argument, calls = self.run_lab_target("csql", f"SQL={statement}")
+        # csql -c takes the whole statement as one argument; a split one would end here as "`x`".
+        self.assertEqual(last_argument, statement)
+        self.assertEqual(
+            calls, [f"docker compose exec -T cubrid csql -u dba testdb -c {statement}"]
+        )
+
     def test_test_recipe_is_one_runner_invocation_that_includes_test_normalize(self) -> None:
         for target in ("test", "test-offline"):
             with self.subTest(target=target):

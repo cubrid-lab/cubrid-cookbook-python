@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: help docker-up docker-down docker-clean up down status clean deps verify verify-goldens demo lint format-check format \
+.PHONY: help try csql docker-up docker-down docker-clean up down status clean deps verify verify-goldens demo lint format-check format \
 	test test-offline check check-docs test-normalize check-coverage docs docs-check agent-eval-check \
 	verify-quickstart verify-performance verify-web verify-django-celery verify-ai-agent verify-dashboard verify-templates
 
@@ -8,6 +8,9 @@ NORMALIZE := bash scripts/normalize_output.sh
 PYTHON := python3
 PIP := $(PYTHON) -m pip
 RUFF := ruff
+CSQL := $(DOCKER_COMPOSE) exec -T cubrid csql -u dba testdb
+TRY_SQL := SELECT id, note FROM cookbook_first_cubrid_notes ORDER BY id
+export SQL
 UP_TIMEOUT ?= 120
 UP_PROBE_TIMEOUT ?= 5
 UP_INTERVAL ?= 2
@@ -47,6 +50,23 @@ docker-down: ## Stop and remove the lab's containers and network; keeps the volu
 docker-clean: ## DESTRUCTIVE: stop CUBRID and delete its containers and volumes, including all database data
 	$(DOCKER_COMPOSE) down -v
 	@echo "✓ Removed the CUBRID containers and volumes"
+
+# The sample is the first-cubrid tutorial's own table. The script refuses to touch an
+# existing one, so a rerun only reads it back and keeps whatever you changed.
+try: ## Start the lab, add the tutorial's sample table if it is missing and query it (needs pycubrid)
+	@case "$(CUBRID_TEST_PORT)" in ""|33000) ;; *) echo "make try needs port 33000: the sample script always connects to localhost:33000, so with CUBRID_TEST_PORT=$(CUBRID_TEST_PORT) it could reach another server. Unset CUBRID_TEST_PORT and free port 33000." >&2; exit 1;; esac
+	@$(PYTHON) -c 'import pycubrid' || { echo "Install the driver first: $(PIP) install -r quickstart/first-cubrid/requirements.txt" >&2; exit 1; }
+	@$(MAKE) --no-print-directory docker-up
+	@$(CSQL) -c "$(TRY_SQL)" >/dev/null 2>&1 || $(PYTHON) quickstart/first-cubrid/02_save_and_verify.py
+	$(CSQL) -c "$(TRY_SQL)"
+	@echo "Next: make csql, or make csql SQL=\"$(TRY_SQL)\""
+
+csql: ## Open CUBRID's own SQL shell on the running lab, or run one statement with SQL="..."
+ifdef SQL
+	@$(CSQL) -c "$$SQL"
+else
+	$(DOCKER_COMPOSE) exec cubrid csql -u dba testdb
+endif
 
 up: docker-up ## Alias of make docker-up
 
