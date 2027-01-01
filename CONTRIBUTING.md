@@ -663,8 +663,8 @@ included.
 connects to port 33000, so `make try` stops if `CUBRID_TEST_PORT` names another port. `make csql`
 opens the `csql` shell in the running container (`;exit` leaves it), and
 `make csql SQL="..."` runs one statement and exits. `csql` commits each statement by
-default. Both the shell and Make read `$`, so inside the double quotes write `\$\$`
-for one dollar sign: `make csql SQL="SELECT '\$\$5'"` selects `$5`.
+default. Inside double quotes the shell reads `$`, so write `\$`
+for a dollar sign: `make csql SQL="SELECT '\$5'"` selects `$5`.
 
 `make docker-up` starts Compose, then waits up to 120 seconds for the existing
 in-container `csql` query to succeed. Each probe and failure diagnostic has a
