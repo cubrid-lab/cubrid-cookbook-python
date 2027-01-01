@@ -33,7 +33,8 @@ your reason, or request the maintainer-managed `docs-not-needed` label. -->
 
 <!-- "Closes #N" only for an issue in this repository that this PR completes; otherwise "Refs #N".
 For another repository write "Refs owner/repo#N": the "PR title" check rejects closing keywords there.
-If an open PR overlaps, add "Supersedes #N", "Depends on #N" or "Parallel to #N" and the reason. -->
+If an open PR overlaps, add "Supersedes #N", "Depends on #N" or "Parallel to #N" and the
+reason; otherwise write "No overlapping PRs". -->
 
 <!-- If an AI agent did material work, say what it did, what a person checked,
 and who is accountable. Autonomous agents never take `good first issue` work. -->
