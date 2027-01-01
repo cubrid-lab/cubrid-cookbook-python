@@ -269,7 +269,7 @@ Show a draft instead of filing when the person has not said yes, when you could 
 Someone other than the finder should do this: another person, or an agent in a new session.
 
 1. **Use only what the issue says.** Run its reproduction on fresh tables. If you need a step that is not written there, note it.
-2. **Find where it goes wrong.** Run the same SQL with pycubrid alone and with `make csql`. The first place where the result is wrong shows whether the cause is the recipe, a library or the server.
+2. **Find where it goes wrong.** Read the SQL that the recipe sends. If it does not match what the recipe teaches, the cause is the recipe. If it does, run it with pycubrid alone and with `make csql`. If those results are right, look at how the recipe or a library handles them. First check that the script and `make csql` use the same server and database: `make csql` ignores settings such as the port in a recipe.
 3. **Check what is expected.** Compare with this repository's documentation and with a supported CUBRID version. A documented limit is not a bug.
 4. **Give one result:** reproduced, not reproduced, or not enough information, with the evidence below. Comment on the issue only if the person agreed. For an existing `good first issue`, give the result to the person instead.
 
@@ -288,15 +288,29 @@ Give the commit, the exact commands, the output of `SELECT VERSION()`, the packa
 
 ### A separate server for checking
 
-Use this for another CUBRID version or a clean database. It has its own containers, port and data, so the person's database is not touched. Never open existing data with another CUBRID version.
+Use this for another CUBRID version or a clean database, so that the person's database is not touched. Never open existing data with another CUBRID version. `make try` works only on port 33000, so this uses `make docker-up`.
+
+First check that the name is free. Both commands must print nothing. If they print something, or port 33114 is taken, use another name and port in every command below; that server may belong to someone else.
+
+```bash
+docker ps -aq --filter label=com.docker.compose.project=cubrid-cookbook-python-verify
+docker volume ls -q --filter label=com.docker.compose.project=cubrid-cookbook-python-verify
+```
+
+Start it, and repeat the settings on every command:
 
 ```bash
 make docker-up COMPOSE_PROJECT_NAME=cubrid-cookbook-python-verify CUBRID_TEST_PORT=33114 CUBRID_VERSION=11.4
 make csql COMPOSE_PROJECT_NAME=cubrid-cookbook-python-verify CUBRID_TEST_PORT=33114 CUBRID_VERSION=11.4 SQL="SELECT VERSION()"
-docker compose -p cubrid-cookbook-python-verify down -v    # deletes only this separate server and its data
 ```
 
-Repeat the settings on every command, and connect your script to port 33114. `make try` works only on port 33000, so use `make docker-up` here.
+Many recipes always connect to `localhost:33000`, which is the person's database, and some drop tables. Before you run one, read its connection settings and change a temporary copy to `127.0.0.1:33114`. If you cannot do that, do not run it, and report "not verified".
+
+When all checks are done, remove the server that you started, and only that one. This deletes its data:
+
+```bash
+docker compose -p cubrid-cookbook-python-verify down -v
+```
 
 ## Validation
 
