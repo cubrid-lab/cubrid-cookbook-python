@@ -243,6 +243,18 @@ Reproduce with the recipe itself, and use `make csql` to look at the data.
 - Changes to documentation only do not need it.
 - When both runs are done, `make docker-down` stops CUBRID and keeps the data. If CUBRID was already running before you started, leave it running. Do not delete the Docker volumes unless the person asks: the data may be theirs.
 
+## Report problems you find along the way
+
+When you find a problem outside your current task, do not fix it in the same pull request, and do not leave it only in the chat. Offer to file an issue for it in the repository whose code or documentation must change.
+
+- Worth an issue: a bug you reproduced, documentation that does not match the real behavior, or something that works differently on a supported CUBRID version.
+- Not worth an issue: style preferences, guesses, and general refactoring ideas.
+- Search open and closed issues and open pull requests first. If it is already open, show the person that link instead. If a fixed problem is back, offer a new issue that links the old one.
+- Give a minimal reproduction, the expected and actual results, and the CUBRID, Python and package versions you used. Say "not verified" for anything you did not run.
+- Leave out passwords, connection details, and private code or data. Never put a vulnerability in a public issue; follow [SECURITY.md](SECURITY.md).
+- Show the draft to the person you work with, and file it only after they agree. If nobody can answer, put the draft in your final report instead.
+- Say in the issue that an AI agent helped to find or write it.
+
 ## Validation
 
 - `make check test` from the repository root (offline contributor checks, as CI runs them; the
