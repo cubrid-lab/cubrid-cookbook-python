@@ -591,6 +591,14 @@ The Docker lifecycle is `make docker-up`, `make docker-down` and `make docker-cl
 keeps the volumes; `make docker-clean` also deletes the volumes, database data
 included.
 
+`make try` runs `make docker-up` and then shows the sample table of the
+[first CUBRID tutorial](quickstart/first-cubrid/README.md). It runs the tutorial's
+`02_save_and_verify.py` only when the table is missing, so a rerun keeps your rows;
+`python quickstart/first-cubrid/04_cleanup.py` removes that one table. `make csql`
+opens the `csql` shell in the running container (`;exit` leaves it), and
+`make csql SQL="..."` runs one statement and exits. `csql` commits each statement by
+default. Make reads `$` itself, so write `$$` for a dollar sign in `SQL`.
+
 `make docker-up` starts Compose, then waits up to 120 seconds for the existing
 in-container `csql` query to succeed. Each probe and failure diagnostic has a
 5-second limit. To adjust these waits, use `UP_TIMEOUT`, `UP_PROBE_TIMEOUT`, and

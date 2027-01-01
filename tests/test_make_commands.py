@@ -822,6 +822,60 @@ class MakeTargetSemanticsTests(unittest.TestCase):
         self.assertEqual(ran["up"], ran["docker-up"])
         self.assertEqual(ran["down"], ran["docker-down"])
 
+    def run_lab_target(self, *arguments: str, sample_exists: bool = True) -> tuple[str, list[str]]:
+        """Run a lab target with fake docker and python3; return its output and their calls."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            calls = root / "calls"
+            # Until the tutorial script has run, a query of its table fails like csql does.
+            marker = root / "sample-exists"
+            if sample_exists:
+                marker.touch()
+            binaries = root / "bin"
+            binaries.mkdir()
+            fakes = {
+                "docker": f"""#!/bin/sh
+echo "docker $*" >> {calls}
+case "$*" in *cookbook_first_cubrid_notes*) [ -e {marker} ] ;; esac
+""",
+                "python3": f"""#!/bin/sh
+echo "python3 $*" >> {calls}
+case "$*" in *02_save_and_verify.py) touch {marker} ;; esac
+""",
+            }
+            for name, body in fakes.items():
+                (binaries / name).write_text(body, encoding="utf-8")
+                (binaries / name).chmod(0o755)
+            result = subprocess.run(
+                ["make", "--no-print-directory", "-f", str(ROOT / "Makefile"), *arguments],
+                cwd=ROOT,
+                env={**os.environ, "PATH": f"{binaries}{os.pathsep}{os.environ['PATH']}"},
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            return result.stdout, calls.read_text(encoding="utf-8").splitlines()
+
+    def test_try_adds_the_sample_once_and_never_removes_anything(self) -> None:
+        save = "python3 quickstart/first-cubrid/02_save_and_verify.py"
+        for sample_exists, expected_saves in ((False, 1), (True, 0)):
+            with self.subTest(sample_exists=sample_exists):
+                _, calls = self.run_lab_target("try", sample_exists=sample_exists)
+                self.assertEqual(calls.count(save), expected_saves)
+                self.assertIn("docker compose up -d", calls)
+                self.assertIn("SELECT id, note FROM cookbook_first_cubrid_notes", calls[-1])
+                self.assertFalse(any(" down" in call or "DROP" in call for call in calls), calls)
+
+    def test_csql_opens_a_shell_or_passes_one_statement_unchanged(self) -> None:
+        _, calls = self.run_lab_target("csql")
+        self.assertEqual(calls, ["docker compose exec cubrid csql -u dba testdb"])
+        statement = """SELECT 'it works', "id" FROM db_root; -- `x`"""
+        _, calls = self.run_lab_target("csql", f"SQL={statement}")
+        self.assertEqual(
+            calls, [f"docker compose exec -T cubrid csql -u dba testdb -c {statement}"]
+        )
+
     def test_test_recipe_is_one_runner_invocation_that_includes_test_normalize(self) -> None:
         for target in ("test", "test-offline"):
             with self.subTest(target=target):

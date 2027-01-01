@@ -204,6 +204,8 @@ engine = create_engine("cubrid+pycubrid://dba@localhost:33000/testdb")
 
 ```bash
 make docker-up      # CUBRID 시작(CUBRID_VERSION=11.4로 다른 이미지 선택), testdb가 응답할 때까지 대기
+make try            # 시작한 뒤 작은 예제 테이블이 없으면 만들고 조회(pycubrid 필요)
+make csql           # CUBRID 기본 SQL 셸 열기; make csql SQL="SELECT 1"은 문장 하나만 실행
 make docker-down    # 중지; 데이터베이스는 Docker 볼륨에 남음
 make docker-clean   # 파괴적: 컨테이너와 볼륨을 데이터베이스까지 삭제
 ```

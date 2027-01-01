@@ -205,6 +205,8 @@ engine = create_engine("cubrid+pycubrid://dba@localhost:33000/testdb")
 Start, stop and remove the database (the root `docker-compose.yml` service `cubrid`):
 ```bash
 make docker-up      # start CUBRID (CUBRID_VERSION=11.4 selects another image) and wait until testdb answers
+make try            # start it, add a small sample table if it is missing and query it (needs pycubrid)
+make csql           # open CUBRID's own SQL shell; make csql SQL="SELECT 1" runs one statement
 make docker-down    # stop it; the database stays in the Docker volumes
 make docker-clean   # DESTRUCTIVE: delete the containers and volumes, database included
 ```
