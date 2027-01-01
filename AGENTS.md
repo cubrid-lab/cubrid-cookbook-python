@@ -6,8 +6,10 @@ This is the short form. The guides in the next section have the full rules, and 
 
 - Make one focused change. Before you start, check current `main`, the issue, its assignee and open pull requests. Do not take over claimed work.
 - An existing `good first issue` is for people, including people who direct an AI agent. An agent that works on its own must not claim, comment on, label, implement or close one.
-- A new public interface, runtime dependency or supported version needs a maintainer decision before you implement it.
+- An agent that works on its own starts only on an issue that a maintainer explicitly authorized for it.
+- In work that a maintainer directs, a new public interface, runtime dependency or supported version needs a recorded maintainer decision before you implement it. People outside the project may propose one in a pull request without asking first.
 - Merge only when a maintainer tells you to. Never merge a release pull request, push a tag, publish, or change a version by hand.
+- Library code, public APIs, CI and publish workflows, and release notes need an independent review before a merge.
 - Do not weaken CI, security checks or branch protection, and do not skip a test to hide a failure.
 - Never report a test, review or approval that did not happen. Say what you did not run, and what an AI agent did.
 - Answer every review comment before a merge, including comments from bots.
