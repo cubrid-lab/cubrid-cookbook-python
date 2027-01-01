@@ -253,8 +253,20 @@ def verify_cleanup(cursor, account_id: int) -> None:
     print(f"  comment rows left: {comments_left}")
     print(f"  orphan tasks:      {orphan_tasks}")
     print(f"  orphan comments:   {orphan_comments}")
-    if accounts_left == 0 and projects_left == 0 and tasks_left == 0 and comments_left == 0:
+    counts = {
+        "accounts_left": accounts_left,
+        "projects_left": projects_left,
+        "tasks_left": tasks_left,
+        "comments_left": comments_left,
+        "orphan_tasks": orphan_tasks,
+        "orphan_comments": orphan_comments,
+    }
+    if all(count == 0 for count in counts.values()):
         print("  ✓ Cascade cleanup verified")
+        return
+
+    nonzero = ", ".join(f"{name}={count}" for name, count in counts.items() if count != 0)
+    raise RuntimeError(f"Cascade cleanup verification failed: {nonzero}")
 
 
 def cleanup(conn) -> None:
@@ -271,6 +283,7 @@ def cleanup(conn) -> None:
 if __name__ == "__main__":
     conn = get_connection()
     account_id = -1
+    cursor = None
     try:
         setup_schema(conn)
         account_id = seed_account_graph(conn)
@@ -280,10 +293,11 @@ if __name__ == "__main__":
         delete_account(cursor, account_id)
         conn.commit()
         verify_cleanup(cursor, account_id)
-        cursor.close()
     except Exception:
         conn.rollback()
         raise
     finally:
+        if cursor is not None:
+            cursor.close()
         cleanup(conn)
         conn.close()
