@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import runpy
+import sys
 import types
 from pathlib import Path
 from unittest import mock
@@ -235,3 +237,174 @@ def test_nonretryable_callback_closes_connection_and_preserves_error(
     assert recipe.driver.connect.call_count == 1
     recipe.sleep.assert_not_called()
     assert pool.get() is replacement
+
+
+def test_pool_init_closes_acquired_connections_on_later_failure(recipe):
+    first = FakeConnection()
+    second = FakeConnection(close_error=ValueError("close failed"))
+    failure = OperationalError("pool connection 3 failed")
+    recipe.driver.connect.side_effect = [first, second, failure]
+
+    with pytest.raises(OperationalError) as caught:
+        recipe.ConnectionPool(size=3)
+
+    assert caught.value is failure
+    assert first.close_calls == 1
+    assert second.close_calls == 1
+
+
+def test_demo_claim_race_closes_first_worker_on_second_acquisition_failure(recipe):
+    worker_a = FakeConnection()
+    failure = OperationalError("worker_b connect failed")
+    recipe.driver.connect.side_effect = [worker_a, failure]
+
+    with pytest.raises(OperationalError) as caught:
+        recipe.demo_claim_race()
+
+    assert caught.value is failure
+    assert worker_a.close_calls == 1
+
+
+@pytest.mark.parametrize("failing_worker", ["first", "second"])
+def test_demo_claim_race_closes_resources_on_cursor_acquisition_failure(recipe, failing_worker):
+    failure = InterfaceError("cursor failed")
+    if failing_worker == "first":
+        worker_a = FakeConnection(cursor_error=failure)
+        worker_b = FakeConnection()
+    else:
+        worker_a = FakeConnection()
+        worker_b = FakeConnection(cursor_error=failure)
+    recipe.driver.connect.side_effect = [worker_a, worker_b]
+
+    with pytest.raises(InterfaceError) as caught:
+        recipe.demo_claim_race()
+
+    assert caught.value is failure
+    assert worker_a.close_calls == 1
+    assert worker_b.close_calls == 1
+    if failing_worker == "second":
+        assert worker_a.probe.close_calls == 1
+
+
+def test_entrypoint_skips_table_cleanup_and_closes_owned_connections_on_pool_failure(
+    monkeypatch,
+):
+    events = []
+
+    class EntryCursor:
+        def execute(self, sql, params=None):
+            events.append(("execute", " ".join(sql.split())))
+
+        def executemany(self, sql, rows):
+            events.append(("executemany", " ".join(sql.split())))
+
+        def fetchone(self):
+            return None
+
+        def fetchall(self):
+            return []
+
+        def close(self):
+            events.append(("cursor_close", None))
+
+    class EntryConn:
+        def __init__(self, name):
+            self.name = name
+
+        def cursor(self):
+            return EntryCursor()
+
+        def commit(self):
+            pass
+
+        def rollback(self):
+            pass
+
+        def close(self):
+            events.append(("conn_close", self.name))
+
+    admin = EntryConn("admin")
+    pool_first = EntryConn("pool-1")
+    failure = OperationalError("pool-2 failed")
+
+    driver = types.ModuleType("pycubrid")
+    driver.OperationalError = OperationalError
+    driver.InterfaceError = InterfaceError
+    driver.connect = mock.Mock(side_effect=[admin, pool_first, failure])
+    monkeypatch.setitem(sys.modules, "pycubrid", driver)
+
+    with pytest.raises(OperationalError) as caught:
+        runpy.run_path(str(RECIPE), run_name="__main__")
+
+    assert caught.value is failure
+    assert ("conn_close", "pool-1") in events
+    assert ("conn_close", "admin") in events
+    assert not any(kind == "execute" and "DROP TABLE" in detail for kind, detail in events)
+
+
+@pytest.mark.parametrize("cleanup_fails", [False, True])
+def test_entrypoint_preserves_pool_before_table_cleanup_and_closes_admin(
+    monkeypatch, cleanup_fails
+):
+    events = []
+
+    class EntryCursor:
+        def __init__(self, conn_name):
+            self.conn_name = conn_name
+
+        def execute(self, sql, params=None):
+            normalized = " ".join(sql.split())
+            events.append(("execute", self.conn_name, normalized))
+            if normalized.startswith("INSERT INTO cookbook_retry_jobs"):
+                raise ValueError("seed failed")
+            if cleanup_fails and normalized == "DROP TABLE IF EXISTS cookbook_retry_jobs":
+                # Fail only on teardown DROP TABLE (after CREATE TABLE ran).
+                if any(e[2].startswith("CREATE TABLE") for e in events if e[0] == "execute"):
+                    raise OperationalError("drop failed")
+
+        def executemany(self, sql, rows):
+            events.append(("executemany", self.conn_name, " ".join(sql.split())))
+            raise ValueError("seed failed")
+
+        def close(self):
+            events.append(("cursor_close", self.conn_name, None))
+
+    class EntryConn:
+        def __init__(self, name):
+            self.name = name
+
+        def cursor(self):
+            return EntryCursor(self.name)
+
+        def commit(self):
+            pass
+
+        def close(self):
+            events.append(("conn_close", self.name, None))
+
+    admin = EntryConn("admin")
+    pool_1 = EntryConn("pool-1")
+    pool_2 = EntryConn("pool-2")
+
+    driver = types.ModuleType("pycubrid")
+    driver.OperationalError = OperationalError
+    driver.InterfaceError = InterfaceError
+    driver.connect = mock.Mock(side_effect=[admin, pool_1, pool_2])
+    monkeypatch.setitem(sys.modules, "pycubrid", driver)
+
+    expected_exc = OperationalError if cleanup_fails else ValueError
+    with pytest.raises(expected_exc):
+        runpy.run_path(str(RECIPE), run_name="__main__")
+
+    pool_close_idx = max(
+        events.index(("conn_close", "pool-1", None)),
+        events.index(("conn_close", "pool-2", None)),
+    )
+    teardown_drop_idx = max(
+        i
+        for i, ev in enumerate(events)
+        if ev[0] == "execute" and ev[2] == "DROP TABLE IF EXISTS cookbook_retry_jobs"
+    )
+    admin_close_idx = events.index(("conn_close", "admin", None))
+
+    assert pool_close_idx < teardown_drop_idx < admin_close_idx

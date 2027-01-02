@@ -50,7 +50,13 @@ class ConnectionPool:
     def __init__(self, size: int = 2) -> None:
         self._lock = threading.Lock()
         self._size = size
-        self._connections = [get_connection() for _ in range(size)]
+        self._connections = []
+        try:
+            for _ in range(size):
+                self._connections.append(get_connection())
+        except BaseException:
+            self.close_all()
+            raise
 
     def get(self):
         with self._lock:
@@ -196,9 +202,15 @@ def try_claim(conn, cursor, job_id) -> bool:
 
 def demo_claim_race() -> None:
     """Two workers read the same next job; only the first conditional claim wins."""
-    worker_a, worker_b = get_connection(), get_connection()
+    worker_a = None
+    worker_b = None
+    cur_a = None
+    cur_b = None
     try:
-        cur_a, cur_b = worker_a.cursor(), worker_b.cursor()
+        worker_a = get_connection()
+        worker_b = get_connection()
+        cur_a = worker_a.cursor()
+        cur_b = worker_b.cursor()
         job_a, job_b = next_queued_id(cur_a), next_queued_id(cur_b)
         print(f"  Worker A and worker B both read next job id={job_a} / id={job_b}")
         print(f"  Worker A claims id={job_a}: {try_claim(worker_a, cur_a, job_a)}")
@@ -208,11 +220,11 @@ def demo_claim_race() -> None:
         # Put the demo's job back so the pool below processes all five.
         cur_a.execute("UPDATE cookbook_retry_jobs SET status = 'queued' WHERE id = ?", (job_a,))
         worker_a.commit()
-        cur_a.close()
-        cur_b.close()
     finally:
-        worker_a.close()
-        worker_b.close()
+        _close_quietly(cur_b)
+        _close_quietly(cur_a)
+        _close_quietly(worker_b)
+        _close_quietly(worker_a)
 
 
 def process_next_job(conn):
@@ -263,18 +275,24 @@ def process_next_job(conn):
 
 def cleanup(conn) -> None:
     cursor = conn.cursor()
-    cursor.execute("DROP TABLE IF EXISTS cookbook_retry_jobs")
-    conn.commit()
-    cursor.close()
+    try:
+        cursor.execute("DROP TABLE IF EXISTS cookbook_retry_jobs")
+        conn.commit()
+    finally:
+        _close_quietly(cursor)
     print("\n✓ Cleaned up table 'cookbook_retry_jobs'")
 
 
 if __name__ == "__main__":
-    admin_conn = get_connection()
-    pool = ConnectionPool(size=2)
+    admin_conn = None
+    pool = None
+    owns_table = False
     processed = 0
 
     try:
+        admin_conn = get_connection()
+        pool = ConnectionPool(size=2)
+        owns_table = True
         setup_schema(admin_conn)
         seed_jobs(admin_conn)
         print("\n=== Claim race ===")
@@ -290,17 +308,28 @@ if __name__ == "__main__":
             time.sleep(0.05)
 
         cursor = admin_conn.cursor()
-        cursor.execute("SELECT id, payload, status, attempts FROM cookbook_retry_jobs ORDER BY id")
-        rows = cursor.fetchall()
-        print("\n=== Job Results ===")
-        for row in rows:
-            print(f"  id={row[0]} payload={row[1]} status={row[2]} attempts={row[3]}")
-        cursor.close()
+        try:
+            cursor.execute(
+                "SELECT id, payload, status, attempts FROM cookbook_retry_jobs ORDER BY id"
+            )
+            rows = cursor.fetchall()
+            print("\n=== Job Results ===")
+            for row in rows:
+                print(f"  id={row[0]} payload={row[1]} status={row[2]} attempts={row[3]}")
+        finally:
+            _close_quietly(cursor)
         print(f"✓ Total processed jobs: {processed}")
     finally:
         # Close pool connections BEFORE dropping the table: a pooled connection
         # may still hold row locks on cookbook_retry_jobs from its last claim, and
         # DROP TABLE would block on those locks until the pool is closed.
-        pool.close_all()
-        cleanup(admin_conn)
-        admin_conn.close()
+        if pool is not None:
+            try:
+                pool.close_all()
+            except Exception:
+                pass
+        try:
+            if owns_table and admin_conn is not None:
+                cleanup(admin_conn)
+        finally:
+            _close_quietly(admin_conn)
