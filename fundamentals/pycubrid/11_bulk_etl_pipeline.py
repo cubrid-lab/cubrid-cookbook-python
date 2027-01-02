@@ -86,6 +86,8 @@ def load_stage_in_chunks(
     rows: list[tuple[int, str, str, datetime.datetime, int]],
     chunk_size: int = 100,
 ) -> int:
+    if isinstance(chunk_size, bool) or not isinstance(chunk_size, int) or chunk_size <= 0:
+        raise ValueError(f"chunk_size must be a positive integer, got {chunk_size!r}")
     loaded = 0
     sql = """
         INSERT INTO cookbook_sales_stage (
