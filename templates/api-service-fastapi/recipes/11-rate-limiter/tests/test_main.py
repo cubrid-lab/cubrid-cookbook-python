@@ -96,6 +96,16 @@ def test_consume_over_limit_429(client: TestClient, frozen_time: FrozenTime) -> 
     assert "Retry-After" in blocked.headers
 
 
+def test_retry_after_rounds_up_in_last_second(client: TestClient, frozen_time: FrozenTime) -> None:
+    _create_client(client, limit_per_window=2, window_seconds=10)
+    assert client.post("/clients/alpha/consume", json={"cost": 2}).status_code == 200
+
+    frozen_time.current += timedelta(seconds=9.4)
+    blocked = client.post("/clients/alpha/consume", json={"cost": 1})
+    assert blocked.status_code == 429
+    assert blocked.headers["Retry-After"] == "1"
+
+
 def test_window_rotation(client: TestClient, frozen_time: FrozenTime) -> None:
     _create_client(client, limit_per_window=10, window_seconds=10)
     consumed = client.post("/clients/alpha/consume", json={"cost": 4})

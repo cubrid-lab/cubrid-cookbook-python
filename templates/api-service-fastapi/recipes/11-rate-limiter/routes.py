@@ -1,6 +1,7 @@
 from __future__ import annotations
 # pyright: reportGeneralTypeIssues=false, reportImplicitRelativeImport=false
 
+import math
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -54,7 +55,7 @@ def _weighted_count(window: ClientRateWindow, now: datetime, window_seconds: int
 
 def _reset_seconds(window: ClientRateWindow, now: datetime, window_seconds: int) -> int:
     reset_at = window.current_window_start + timedelta(seconds=window_seconds)
-    return max(0, int((reset_at - now).total_seconds()))
+    return max(0, math.ceil((reset_at - now).total_seconds()))
 
 
 @router.post("/clients", response_model=ClientInfo, status_code=status.HTTP_201_CREATED)
@@ -137,7 +138,7 @@ def consume(
     allowed_limit = client.limit_per_window + client.burst_allowance
 
     if weighted_before + payload.cost > allowed_limit:
-        retry_after = _reset_seconds(window, now, client.window_seconds)
+        retry_after = max(1, _reset_seconds(window, now, client.window_seconds))
         raise HTTPException(
             status_code=429,
             detail="rate limit exceeded",
