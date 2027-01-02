@@ -23,7 +23,7 @@ def list_items():
 
 ```python
 # ✅ Correct — connection pool reuses connections
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 engine = create_engine(
@@ -209,6 +209,8 @@ engine = create_async_engine("cubrid+aiopycubrid://dba@localhost:33000/testdb")
 
 
 # ✅ Option C — sync handler (FastAPI runs it in a thread pool)
+from sqlalchemy import text
+
 @app.get("/items")
 def list_items(db: Session = Depends(get_db)):
     return db.execute(text("SELECT * FROM cookbook_items")).all()
@@ -262,6 +264,8 @@ finally:
     conn.close()
 
 # ✅ Better — SQLAlchemy Session handles this automatically
+from sqlalchemy import text
+
 with SessionLocal() as session:
     result = session.execute(text("SELECT * FROM cookbook_items"))
     process(result.all())
