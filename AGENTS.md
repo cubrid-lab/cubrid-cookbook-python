@@ -111,6 +111,8 @@ Show a draft instead of filing when the person has not said yes, when you could 
 
 "Reproduced", "fixed" and "works" need output from a real CUBRID in the current task. Reading the code or passing offline tests is not enough for a claim about database behavior.
 
+When reviewing issue difficulty (`difficulty: beginner`, `difficulty: intermediate`, or `difficulty: advanced`), follow the [issue guide](docs/internal/agents/issues.md); difficulty depends on evidence, not size. Leave it unset when evidence is insufficient, and never relabel newcomer-reserved issues as an autonomous agent.
+
 ### Check an issue
 
 Someone other than the finder should do this: another person, or an agent in a new session.

@@ -1541,6 +1541,32 @@ Use [GitHub Issues](https://github.com/cubrid-lab/cubrid-cookbook-python/issues/
 for bugs and requests.
 
 
+## Issue difficulty (separate from size)
+
+Alongside the existing priority and size review, maintainers and authorized
+triagers apply **one difficulty label only when the evidence supports it**:
+
+- `difficulty: beginner`: basic repository skills and clear, bounded checks.
+- `difficulty: intermediate`: project-specific implementation or focused
+  integration and failure-case validation.
+- `difficulty: advanced`: specialist protocol, concurrency, data integrity,
+  security, compatibility or architecture knowledge and correctness risk.
+
+Consult the affected current default-branch source, issue evidence, acceptance
+criteria, dependencies and overlapping PRs; do not infer difficulty from size,
+priority, the title or keywords. If evidence is insufficient, leave difficulty
+unset and record why. Re-fetch the saved labels and verify the difficulty or
+the recorded reason it remains unset; remove the intake label only after
+overall triage is complete. Do not change unrelated labels, priority, size,
+ownership or triage status solely to classify difficulty.
+
+Autonomous agents must never relabel existing newcomer-reserved issues; only
+human maintainers may classify them without changing the reservation. Difficulty
+does not authorize implementation, workflow execution, merging or release.
+See the [shared difficulty rubric](https://github.com/cubrid-lab/.github/blob/main/docs/ISSUE_DIFFICULTY.md)
+for examples. Existing repository-specific review and validation rules remain
+unchanged.
+
 ## Issue handoff and development progress
 
 Use the issue and PR's actual state as evidence. Classification, authorization,
@@ -1550,7 +1576,7 @@ implementation, review and completion are **different decisions**:
    Check evidence or reproduction, duplicate open/closed issues and overlapping
    PRs, repository scope, type, priority, size, dependencies, and verifiable
    acceptance criteria. A maintainer removes the intake label only after
-   confirming the saved GitHub metadata. Do not infer priority, size, or triage
+   confirming the saved GitHub metadata. Do not infer priority, size, difficulty, or triage
    completion automatically from the title or an AI suggestion.
 2. **Ready:** Triage completion alone does not authorize development. Record
    the Ready decision in the issue only when the intended outcome and non-goals are bounded, blockers
@@ -1587,6 +1613,6 @@ issue records the blocker, responsible party, and unblock condition in a
 comment. **Done** is the issue's Closed state with the recorded validated
 outcome or explained disposition, not merely the existence of a merged PR.
 Do not configure or depend on GitHub Projects/boards. Priority measures impact,
-and size estimates effort; neither represents work-in-progress.
+size estimates effort, and difficulty describes required expertise and correctness risk; none represents work-in-progress.
 This guidance introduces no new automated merge gate and does not supersede
 this repository's design, testing, security, or release requirements.
