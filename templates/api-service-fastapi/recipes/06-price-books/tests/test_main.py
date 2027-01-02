@@ -258,3 +258,87 @@ async def test_reject_inverted_range_422(client: AsyncClient) -> None:
     )
     assert response.status_code == 422
     assert response.json() == {"detail": "starts_at must be before ends_at"}
+
+@pytest.mark.asyncio
+async def test_close_price_entry_checks_version_dates_and_end_boundary(client: AsyncClient) -> None:
+    product = await create_price_product(client, "SKU-CLOSE-1", "Close Price Product")
+    entry = await create_price_entry(
+        client,
+        {
+            "product_id": product["id"],
+            "channel": "web",
+            "currency": "USD",
+            "amount_cents": 2499,
+            "starts_at": iso("2026-01-01T00:00:00"),
+            "ends_at": None,
+        },
+    )
+    close_url = f"{BASE_PRICES_PATH}/{entry['id']}/close"
+    list_url = f"{BASE_PRODUCTS_PATH}/products/{product['id']}/prices"
+
+    stale = await client.patch(
+        close_url,
+        json={"effective_at": iso("2026-02-01T00:00:00"), "expected_version": 9},
+    )
+    assert stale.status_code == 409
+    assert stale.json() == {"detail": "Stale version"}
+
+    invalid_date = await client.patch(
+        close_url,
+        json={"effective_at": iso("2025-12-31T23:59:59"), "expected_version": 1},
+    )
+    assert invalid_date.status_code == 422
+    assert invalid_date.json() == {"detail": "effective_at must be after starts_at"}
+
+    unchanged = await client.get(list_url)
+    assert unchanged.status_code == 200
+    unchanged_entries = cast(list[dict[str, object]], unchanged.json())
+    assert len(unchanged_entries) == 1
+    assert unchanged_entries[0]["ends_at"] is None
+    assert unchanged_entries[0]["version"] == 1
+
+    closed = await client.patch(
+        close_url,
+        json={"effective_at": iso("2026-02-01T00:00:00"), "expected_version": 1},
+    )
+    assert closed.status_code == 200
+    closed_entry = cast(dict[str, object], closed.json())
+    assert closed_entry["ends_at"] == iso("2026-02-01T00:00:00")
+    assert closed_entry["version"] == 2
+
+    before_end = await client.get(
+        f"{BASE_PRODUCTS_PATH}/products/{product['id']}/price",
+        params={
+            "channel": "web",
+            "currency": "USD",
+            "at": iso("2026-01-31T23:59:59"),
+        },
+    )
+    assert before_end.status_code == 200
+    assert before_end.json()["amount_cents"] == 2499
+
+    at_end = await client.get(
+        f"{BASE_PRODUCTS_PATH}/products/{product['id']}/price",
+        params={
+            "channel": "web",
+            "currency": "USD",
+            "at": iso("2026-02-01T00:00:00"),
+        },
+    )
+    assert at_end.status_code == 404
+    assert at_end.json() == {"detail": "Price not found"}
+
+    already_closed = await client.patch(
+        close_url,
+        json={"effective_at": iso("2026-03-01T00:00:00"), "expected_version": 2},
+    )
+    assert already_closed.status_code == 409
+    assert already_closed.json() == {"detail": "Price entry already closed"}
+
+    missing = await client.patch(
+        f"{BASE_PRICES_PATH}/99999999/close",
+        json={"effective_at": iso("2026-02-01T00:00:00"), "expected_version": 1},
+    )
+    assert missing.status_code == 404
+    assert missing.json() == {"detail": "Price entry not found"}
+
