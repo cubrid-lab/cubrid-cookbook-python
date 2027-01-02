@@ -88,3 +88,53 @@ def test_batch_email_persists_logs_and_job_result(
             "cb129-b@example.com",
         ]
         assert all(log.status == "QUEUED" for log in logs)
+
+def test_sales_aggregation_includes_the_whole_date_only_end_day(
+    worker_database: tuple[ModuleType, ModuleType, ModuleType, ModuleType],
+) -> None:
+    database, models, data_tasks, _email_tasks = worker_database
+    with database.session_scope() as session:
+        for hour, amount in ((0, "10.00"), (9, "20.00"), (17, "30.00")):
+            session.add(
+                models.SalesRecord(
+                    product_name=f"cb763-product-{hour}",
+                    quantity=1,
+                    amount=Decimal(amount),
+                    created_at=datetime(2026, 1, 31, hour),
+                )
+            )
+
+    whole_day = data_tasks.aggregate_sales.run(
+        start_date="2026-01-31",
+        end_date="2026-01-31",
+    )
+    assert whole_day["total_orders"] == 3
+    assert whole_day["total_amount"] == pytest.approx(60.0)
+
+    exact_end_time = data_tasks.aggregate_sales.run(
+        start_date="2026-01-31T00:00:00",
+        end_date="2026-01-31T12:00:00",
+    )
+    assert exact_end_time["total_orders"] == 2
+    assert exact_end_time["total_amount"] == pytest.approx(30.0)
+
+    exact_start_time = data_tasks.aggregate_sales.run(
+        start_date="2026-01-31T09:00:00",
+        end_date="2026-01-31",
+    )
+    assert exact_start_time["total_orders"] == 2
+    assert exact_start_time["total_amount"] == pytest.approx(50.0)
+
+
+def test_sales_aggregation_rejects_invalid_dates_before_creating_a_job(
+    worker_database: tuple[ModuleType, ModuleType, ModuleType, ModuleType],
+) -> None:
+    database, models, data_tasks, _email_tasks = worker_database
+
+    with pytest.raises(ValueError):
+        data_tasks.aggregate_sales.run(end_date="2026-02-30")
+
+    with database.session_scope() as session:
+        jobs = session.execute(select(models.Job)).scalars().all()
+        assert jobs == []
+
