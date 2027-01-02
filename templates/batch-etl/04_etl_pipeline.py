@@ -139,6 +139,8 @@ def main() -> int:
     except Exception as exc:
         logging.error("ETL failed due to unexpected error: %s", exc)
         return 1
+    finally:
+        engine.dispose()
 
 
 if __name__ == "__main__":
