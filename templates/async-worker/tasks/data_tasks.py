@@ -56,6 +56,9 @@ def aggregate_sales(start_date: str | None = None, end_date: str | None = None) 
     # Invalid dates fail before any Job is recorded.
     start_dt = datetime.fromisoformat(start_date) if start_date else None
     end_dt = datetime.fromisoformat(end_date) if end_date else None
+    end_is_date_only = end_date is not None and len(end_date) == 10
+    if end_is_date_only and end_dt is not None:
+        end_dt += timedelta(days=1)
     job_id = _start_job("aggregate_sales")
 
     try:
@@ -66,7 +69,10 @@ def aggregate_sales(start_date: str | None = None, end_date: str | None = None) 
             if start_dt is not None:
                 stmt = stmt.where(SalesRecord.created_at >= start_dt)
             if end_dt is not None:
-                stmt = stmt.where(SalesRecord.created_at <= end_dt)
+                if end_is_date_only:
+                    stmt = stmt.where(SalesRecord.created_at < end_dt)
+                else:
+                    stmt = stmt.where(SalesRecord.created_at <= end_dt)
 
             total_orders, total_amount = session.execute(stmt).one()
             payload = {
