@@ -76,9 +76,13 @@ def main() -> int:
     print(monthly.to_string(index=False))
 
     print("\n=== Date-based Analysis: Day of Week Revenue ===")
+    df["day_num"] = df["sale_date"].dt.dayofweek
     df["day_name"] = df["sale_date"].dt.day_name()
-    weekday = df.groupby("day_name", as_index=False).agg(
-        total_revenue=("revenue", "sum"), orders=("sale_id", "count")
+    weekday = (
+        df.groupby(["day_num", "day_name"], as_index=False)
+        .agg(total_revenue=("revenue", "sum"), orders=("sale_id", "count"))
+        .sort_values("day_num")
+        .drop(columns=["day_num"])
     )
     print(weekday.to_string(index=False))
 
