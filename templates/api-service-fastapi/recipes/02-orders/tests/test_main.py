@@ -4,13 +4,14 @@ from typing import cast
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import update
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from database import get_db
 from main import app
-from models import Order
+from models import Order, Product
 
 
 @pytest.fixture()
@@ -149,6 +150,45 @@ async def test_order_cancel_restores_stock(client: AsyncClient) -> None:
     product_get = await client.get(f"/products/{product['id']}")
     restored_product = cast(dict[str, object], product_get.json())
     assert restored_product["stock"] == 4
+
+
+@pytest.mark.asyncio
+async def test_overlapping_cancels_restore_stock_once(
+    client: AsyncClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    customer = (await client.post("/customers", json={"name": "Eve", "email": "eve@example.com"})).json()
+    product = (await client.post("/products", json={"name": "Lamp", "price": 100, "stock": 5})).json()
+    order = (
+        await client.post(
+            "/orders",
+            json={"customer_id": customer["id"], "items": [{"product_id": product["id"], "quantity": 2}]},
+        )
+    ).json()
+
+    original_scalar = Session.scalar
+    fired = False
+
+    def scalar_then_rival_cancel(self: Session, *args: object, **kw: object):
+        nonlocal fired
+        result = original_scalar(self, *args, **kw)
+        if not fired:
+            fired = True
+            # A second cancel commits in its own session after this request has read the order.
+            with Session(bind=db_session.get_bind()) as rival:
+                rival.execute(update(Order).where(Order.id == order["id"]).values(status="cancelled"))
+                rival.execute(update(Product).where(Product.id == product["id"]).values(stock=5, version=Product.version + 1))
+                rival.commit()
+        return result
+
+    monkeypatch.setattr(Session, "scalar", scalar_then_rival_cancel)
+    response = await client.post(f"/orders/{order['id']}/cancel")
+    monkeypatch.undo()
+
+    assert fired
+    assert response.status_code == 200
+    assert response.json()["status"] == "cancelled"
+    db_session.expire_all()
+    assert db_session.get(Product, product["id"]).stock == 5
 
 
 @pytest.mark.asyncio
