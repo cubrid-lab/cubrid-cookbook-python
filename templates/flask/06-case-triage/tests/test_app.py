@@ -185,3 +185,74 @@ def test_resolve_case_and_verify_status(httpx_client: httpx.Client, app: Flask) 
         assert review_case.status == "resolved"
         assert len(review_case.notes) == 1
         assert review_case.notes[0].body == "Refund approved"
+
+
+def test_reject_release_by_non_claimant(httpx_client: httpx.Client) -> None:
+    created_case = _create_case(httpx_client)
+    _ = _claim_case(httpx_client, created_case["id"], "agent-1")
+
+    response = httpx_client.post(
+        f"/api/cases/{created_case['id']}/release",
+        json={"agent": "agent-2"},
+    )
+    assert response.status_code == 409
+    assert response.json()["error"] == "Case can only be released by current claimant."
+
+    after = httpx_client.get(f"/api/cases/{created_case['id']}")
+    assert after.status_code == 200
+    payload = cast(dict[str, object], after.json())
+    assert payload["status"] == "claimed"
+    assert payload["claimed_by"] == "agent-1"
+    assert payload["notes"] == []
+
+
+def test_reject_resolve_by_non_claimant(httpx_client: httpx.Client) -> None:
+    created_case = _create_case(httpx_client)
+    _ = _claim_case(httpx_client, created_case["id"], "agent-1")
+
+    response = httpx_client.post(
+        f"/api/cases/{created_case['id']}/resolve",
+        json={"agent": "agent-2", "resolution_note": "Unauthorized resolve"},
+    )
+    assert response.status_code == 409
+    assert response.json()["error"] == "Case can only be resolved by current claimant."
+
+    after = httpx_client.get(f"/api/cases/{created_case['id']}")
+    assert after.status_code == 200
+    payload = cast(dict[str, object], after.json())
+    assert payload["status"] == "claimed"
+    assert payload["claimed_by"] == "agent-1"
+    assert payload["notes"] == []
+
+
+def test_reject_resolve_with_expired_lease(httpx_client: httpx.Client, app: Flask) -> None:
+    created_case = _create_case(httpx_client)
+    _ = _claim_case(httpx_client, created_case["id"], "agent-1")
+
+    with app.app_context():
+        _ = db.session.execute(
+            update(ReviewCase)
+            .where(ReviewCase.id == created_case["id"])
+            .values(lease_expires_at=naive_utc_now() - timedelta(minutes=1))
+        )
+        db.session.commit()
+
+    response = httpx_client.post(
+        f"/api/cases/{created_case['id']}/resolve",
+        json={"agent": "agent-1", "resolution_note": "Late resolve"},
+    )
+    assert response.status_code == 409
+    assert response.json()["error"] == "Cannot resolve case with expired lease."
+
+    after = httpx_client.get(f"/api/cases/{created_case['id']}")
+    assert after.status_code == 200
+    payload = cast(dict[str, object], after.json())
+    assert payload["status"] == "claimed"
+    assert payload["claimed_by"] == "agent-1"
+    assert payload["notes"] == []
+
+
+def test_claim_next_returns_404_when_no_claimable_case_exists(httpx_client: httpx.Client) -> None:
+    response = httpx_client.post("/api/cases/claim-next", json={"agent": "agent-queue"})
+    assert response.status_code == 404
+    assert response.json()["error"] == "No claimable case found."
