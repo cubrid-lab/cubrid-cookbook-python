@@ -160,6 +160,18 @@ refuses to modify a database where any of its five tables
 tables, including after a failing assertion. These tests do not start Redis,
 a Celery worker, or exercise Celery's result backend.
 
+## Sales aggregation date filters
+
+`aggregate_sales(start_date, end_date)` accepts either an ISO date
+(`YYYY-MM-DD`) or an ISO date-time (`YYYY-MM-DDTHH:MM:SS`) for each
+boundary. A date-only start means midnight at the beginning of that day. A
+date-only end includes the entire day; a date-time end keeps its exact
+timestamp as the inclusive upper bound.
+
+For example, `end_date="2026-01-31"` includes sales through the end of
+January 31, while `end_date="2026-01-31T12:00:00"` includes sales only
+through noon. Invalid values raise `ValueError` before a Job row is written.
+
 ## Job records
 
 Every task invocation writes one row to `cookbook_jobs` when it starts
