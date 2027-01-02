@@ -186,3 +186,125 @@ def test_item_pagination_is_ordered_by_primary_key_and_eager_loads_category() ->
         (20, "beta"),
         (30, "alpha"),
     ]
+
+
+def test_create_item_with_unknown_category_returns_404() -> None:
+    with TestClient(app) as client:
+        response = client.post(
+            "/items",
+            json={"name": "orphan-item", "val": "v", "cnt": 1, "category_id": 999},
+        )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Category not found"
+
+
+def test_duplicate_category_name_returns_409_and_session_recovers() -> None:
+    with TestClient(app) as client:
+        first = client.post("/categories", json={"name": "books", "val": "reading"})
+        assert first.status_code == 201
+
+        conflict = client.post("/categories", json={"name": "books", "val": "duplicate"})
+        assert conflict.status_code == 409
+        assert conflict.json()["detail"] == "Resource conflicts with existing data"
+
+        recovered = client.post("/categories", json={"name": "music", "val": "audio"})
+        assert recovered.status_code == 201
+        assert recovered.json()["name"] == "music"
+
+
+def test_duplicate_item_name_returns_409_and_session_recovers() -> None:
+    with TestClient(app) as client:
+        cat = client.post("/categories", json={"name": "tools", "val": "t"})
+        assert cat.status_code == 201
+        cat_id = cat.json()["id"]
+
+        first = client.post(
+            "/items",
+            json={"name": "wrench", "val": "steel", "cnt": 2, "category_id": cat_id},
+        )
+        assert first.status_code == 201
+
+        conflict = client.post(
+            "/items",
+            json={"name": "wrench", "val": "other", "cnt": 5, "category_id": cat_id},
+        )
+        assert conflict.status_code == 409
+        assert conflict.json()["detail"] == "Resource conflicts with existing data"
+
+        recovered = client.post(
+            "/items",
+            json={"name": "hammer", "val": "wood", "cnt": 1, "category_id": cat_id},
+        )
+        assert recovered.status_code == 201
+        assert recovered.json()["name"] == "hammer"
+
+
+def test_update_item_with_unknown_category_returns_404() -> None:
+    with TestClient(app) as client:
+        cat = client.post("/categories", json={"name": "hardware", "val": "hw"})
+        assert cat.status_code == 201
+        cat_id = cat.json()["id"]
+
+        created = client.post(
+            "/items",
+            json={"name": "bolt", "val": "m6", "cnt": 10, "category_id": cat_id},
+        )
+        assert created.status_code == 201
+        item_id = created.json()["id"]
+
+        response = client.put(f"/items/{item_id}", json={"category_id": 999})
+        assert response.status_code == 404
+        assert response.json()["detail"] == "Category not found"
+
+
+def test_get_missing_item_returns_404() -> None:
+    with TestClient(app) as client:
+        response = client.get("/items/9")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Item not found"
+
+
+def test_partial_update_item_changes_only_sent_field() -> None:
+    with TestClient(app) as client:
+        cat = client.post("/categories", json={"name": "office", "val": "o"})
+        assert cat.status_code == 201
+        cat_id = cat.json()["id"]
+
+        created = client.post(
+            "/items",
+            json={"name": "notebook", "val": "ruled", "cnt": 3, "category_id": cat_id},
+        )
+        assert created.status_code == 201
+        item_id = created.json()["id"]
+
+        updated = client.put(f"/items/{item_id}", json={"cnt": 42})
+        assert updated.status_code == 200
+        payload = updated.json()
+        assert payload["cnt"] == 42
+        assert payload["name"] == "notebook"
+        assert payload["val"] == "ruled"
+        assert payload["category_id"] == cat_id
+
+
+def test_delete_category_removes_its_items() -> None:
+    with TestClient(app) as client:
+        cat = client.post("/categories", json={"name": "seasonal", "val": "s"})
+        assert cat.status_code == 201
+        cat_id = cat.json()["id"]
+
+        item = client.post(
+            "/items",
+            json={"name": "lantern", "val": "warm", "cnt": 4, "category_id": cat_id},
+        )
+        assert item.status_code == 201
+        item_id = item.json()["id"]
+
+        deleted = client.delete(f"/categories/{cat_id}")
+        assert deleted.status_code == 204
+
+        missing_item = client.get(f"/items/{item_id}")
+        assert missing_item.status_code == 404
+        assert missing_item.json()["detail"] == "Item not found"
+        assert client.get("/items").json() == []
