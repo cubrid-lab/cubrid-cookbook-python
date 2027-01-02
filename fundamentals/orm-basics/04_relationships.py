@@ -4,7 +4,6 @@ Demonstrates:
 - One-to-many relationships
 - Many-to-many relationships
 - Eager/lazy loading
-- Cascading deletes
 """
 
 from __future__ import annotations
@@ -196,7 +195,7 @@ def eager_loading(engine) -> None:
 
     with Session(engine) as session:
         # Without eager loading: N+1 problem
-        # With selectinload: 2 queries total (1 for courses, 1 for students)
+        # With selectinload: 3 queries total (1 each for courses, students and professors)
         stmt = (
             select(Course)
             .options(
