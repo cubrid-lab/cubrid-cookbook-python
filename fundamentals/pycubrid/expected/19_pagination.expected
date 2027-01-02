@@ -16,4 +16,14 @@ Page 3 (size 3):
   ORDERBY_NUM  : ['item-07', 'item-08', 'item-09']
   -> both idioms agree: same
 
+Page 4 (size 3):
+  LIMIT/OFFSET : ['item-10']
+  ORDERBY_NUM  : ['item-10']
+  -> both idioms agree: same
+
+Page 5 (size 3):
+  LIMIT/OFFSET : []
+  ORDERBY_NUM  : []
+  -> both idioms agree: same
+
 ✓ Cleaned up table 'cookbook_catalog'
