@@ -21,6 +21,8 @@ from schemas import (
     WebhookIngest,
 )
 
+DELIVERED_EVENT_TYPES = frozenset({"package_delivered", "shipment.delivered", "delivered"})
+
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
 
@@ -213,7 +215,7 @@ def process_events(
                     attempt.outcome = "failed"
                 attempt.error_message = event.last_error
             else:
-                if "delivered" in event.event_type:
+                if event.event_type in DELIVERED_EVENT_TYPES:
                     shipment.current_status = "delivered"
                     shipment.delivered_at = utc_now()
                 event.status = "processed"

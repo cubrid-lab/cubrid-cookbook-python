@@ -2,6 +2,7 @@
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -132,6 +133,31 @@ async def test_process_batch_updates_shipment_status(
     assert shipment is not None
     assert shipment.current_status == "delivered"
     assert shipment.delivered_at is not None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("event_type", ["shipment.undelivered", "package_undelivered"])
+async def test_undelivered_event_does_not_mark_delivered(
+    client: AsyncClient, db_session: Session, event_type: str
+) -> None:
+    ref = f"ship-{event_type}"
+    created = await client.post("/webhooks/shipments", json={"external_ref": ref, "carrier": "fedex"})
+    assert created.status_code == 201
+    await client.post(
+        "/webhooks/ingest",
+        json={
+            "provider": "carrier-z",
+            "external_event_id": f"evt-{event_type}",
+            "event_type": event_type,
+            "payload": "{}",
+            "shipment_external_ref": ref,
+        },
+    )
+    process = await client.post("/webhooks/process", json={"processor_token": "proc-1", "max_events": 5})
+    assert cast(dict[str, object], process.json())["processed"] == 1
+    shipment = db_session.scalars(select(Shipment).where(Shipment.external_ref == ref)).one()
+    assert shipment.current_status != "delivered"
+    assert shipment.delivered_at is None
 
 
 @pytest.mark.asyncio
