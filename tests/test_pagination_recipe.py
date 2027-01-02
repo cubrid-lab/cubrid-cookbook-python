@@ -58,11 +58,13 @@ class TrackingConnection:
         self.sql_log = []
         self.commits = 0
         self.closed = False
-        self.cursor_closed = False
+        self.cursors = []
         self.pages_by_query = pages_by_query or {}
 
     def cursor(self):
-        return _TrackingCursor(self)
+        cur = _TrackingCursor(self)
+        self.cursors.append(cur)
+        return cur
 
     def commit(self):
         self.commits += 1
@@ -75,6 +77,7 @@ class _TrackingCursor:
     def __init__(self, conn):
         self.conn = conn
         self._rows = []
+        self.closed = False
 
     def execute(self, sql, params=None):
         normalized = " ".join(sql.split())
@@ -95,7 +98,7 @@ class _TrackingCursor:
         return list(self._rows)
 
     def close(self):
-        self.conn.cursor_closed = True
+        self.closed = True
 
 
 def _expected_pages():
@@ -221,6 +224,7 @@ def test_main_cleans_up_table_and_closes_resources_on_failure(monkeypatch, capsy
 
     drops = [sql for sql, _ in conn.sql_log if sql == "DROP TABLE IF EXISTS cookbook_catalog"]
     assert len(drops) == 2
-    assert conn.cursor_closed is True
+    assert len(conn.cursors) >= 3
+    assert all(cur.closed for cur in conn.cursors)
     assert conn.closed is True
     assert "✓ Cleaned up table 'cookbook_catalog'" in capsys.readouterr().out
