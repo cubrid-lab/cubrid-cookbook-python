@@ -30,6 +30,8 @@ DB_CONFIG = {
 }
 
 PAGE_SIZE = 3
+CATALOG_ROWS = [(i, f"item-{i:02d}") for i in range(1, 11)]
+PAGES_TO_VERIFY = (1, 2, 3, 4, 5)
 
 
 def get_connection():
@@ -53,9 +55,10 @@ def setup_schema(conn):
 
 
 def seed_catalog(cursor):
-    rows = [(i, f"item-{i:02d}") for i in range(1, 11)]
+    rows = list(CATALOG_ROWS)
     cursor.executemany("INSERT INTO cookbook_catalog (id, name) VALUES (?, ?)", rows)
     print(f"✓ Inserted catalog rows: {len(rows)}")
+    return rows
 
 
 def _check_page(page):
@@ -94,15 +97,24 @@ def page_with_orderby_num(cursor, page):
     return cursor.fetchall()
 
 
-def show_pages(cursor):
-    for page in (1, 2, 3):
-        lo = page_with_limit_offset(cursor, page)
-        ob = page_with_orderby_num(cursor, page)
+def show_pages(cursor, expected_rows=None):
+    rows = list(CATALOG_ROWS if expected_rows is None else expected_rows)
+    for page in PAGES_TO_VERIFY:
+        lo = [tuple(r) for r in page_with_limit_offset(cursor, page)]
+        ob = [tuple(r) for r in page_with_orderby_num(cursor, page)]
+        start = (page - 1) * PAGE_SIZE
+        expected = rows[start : start + PAGE_SIZE]
         match = "same" if lo == ob else "DIFFERENT"
         print(f"\nPage {page} (size {PAGE_SIZE}):")
         print(f"  LIMIT/OFFSET : {[r[1] for r in lo]}")
         print(f"  ORDERBY_NUM  : {[r[1] for r in ob]}")
         print(f"  -> both idioms agree: {match}")
+        if lo != ob:
+            raise RuntimeError(
+                f"Page {page}: LIMIT/OFFSET {lo!r} disagreed with ORDERBY_NUM {ob!r}"
+            )
+        if lo != expected:
+            raise RuntimeError(f"Page {page}: expected {expected!r}, got {lo!r}")
 
 
 def cleanup(conn):
@@ -119,10 +131,14 @@ if __name__ == "__main__":
     try:
         setup_schema(conn)
         cursor = conn.cursor()
-        seed_catalog(cursor)
-        conn.commit()
-        show_pages(cursor)
-        cursor.close()
+        try:
+            rows = seed_catalog(cursor)
+            conn.commit()
+            show_pages(cursor, rows)
+        finally:
+            cursor.close()
     finally:
-        cleanup(conn)
-        conn.close()
+        try:
+            cleanup(conn)
+        finally:
+            conn.close()
